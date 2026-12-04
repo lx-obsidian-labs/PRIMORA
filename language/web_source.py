@@ -89,8 +89,16 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     m = re.fullmatch(rf'component\s+({_STRING})(?:\s*\(([^)]*)\))?', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: write component SiteHeader (brand, shop_route).")
                     name = _string(m.group(1), line_no)
-                    params = [part.strip() for part in (m.group(2) or "").split(",") if part.strip()]
-                    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", name) or len(params) > 20 or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", p) for p in params) or len(set(params)) != len(params):
+                    raw_params = [part.strip() for part in (m.group(2) or "").split(",") if part.strip()]
+                    params = []
+                    for part in raw_params:
+                        bits = [x.strip() for x in part.split(":")]
+                        if len(bits) not in {1, 2}: raise WebSourceError(f"Line {line_no}: property syntax is name or name: text|number|boolean|route.")
+                        ptype = bits[1].lower() if len(bits) == 2 else "text"
+                        if ptype not in {"text", "number", "boolean", "route"}: raise WebSourceError(f"Line {line_no}: unknown property type {ptype!r}.")
+                        params.append({"name": bits[0], "type": ptype})
+                    pnames = [p["name"] for p in params]
+                    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", name) or len(params) > 20 or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", p) for p in pnames) or len(set(pnames)) != len(pnames):
                         raise WebSourceError(f"Line {line_no}: component name or parameter list is invalid.")
                     result.append({"kind": "ComponentDefinition", "name": name, "parameters": params, "children": block({"end"}, depth + 1, "component")})
                 elif word == "page" and context == "site":
@@ -213,10 +221,16 @@ def parse_web_source(source: str) -> dict[str, Any]:
     for page in pages:
         for use in [n for n in page["children"] if n["kind"] == "ComponentUse"]:
             if use["name"] not in component_map: raise WebSourceError(f"Line {use['line']}: unknown component {use['name']!r}.")
-            expected, supplied = set(component_map[use["name"]]["parameters"]), set(use["props"])
+            signature = {p["name"]: p["type"] for p in component_map[use["name"]]["parameters"]}
+            expected, supplied = set(signature), set(use["props"])
             if expected != supplied:
                 missing, extra = sorted(expected - supplied), sorted(supplied - expected)
                 raise WebSourceError(f"Line {use['line']}: component {use['name']!r} properties mismatch; missing={missing}, unknown={extra}.")
+            for key, value in use["props"].items():
+                kind = signature[key]
+                valid = kind == "text" or (kind == "number" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?", value)) or (kind == "boolean" and value in {"true", "false"}) or (kind == "route" and value.startswith("/") and not value.startswith("//"))
+                if not valid: raise WebSourceError(f"Line {use['line']}: property {key!r} must be a valid {kind} value.")
+                if len(value) > 1000: raise WebSourceError(f"Line {use['line']}: component properties are limited to 1000 characters.")
     if len(themes) > 1: raise WebSourceError("A site may define only one theme block.")
     if not 1 <= len(pages) <= 100: raise WebSourceError("A site must define between 1 and 100 pages.")
     routes = [page["route"] for page in pages]
