@@ -133,6 +133,19 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     raise WebSourceError(f"Line {line_no}: color values must use #RRGGBB format.")
                 result.append({"kind": "Color", "name": token, "value": value, "line": line_no})
                 continue
+            if word == "description" and context == "page":
+                m = re.fullmatch(rf'description\\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write description \\"A concise page summary.\\".")
+                result.append({"kind": "PageDescription", "text": _string(m.group(1), line_no), "line": line_no})
+                continue
+            if word == "canonical" and context == "page":
+                m = re.fullmatch(rf'canonical\\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write canonical \\"https://example.com/page\\".")
+                url = _string(m.group(1), line_no)
+                if not re.fullmatch(r'https?://[^/\\s]+(?:/[^\\s]*)?', url, re.I):
+                    raise WebSourceError(f"Line {line_no}: canonical must be an absolute HTTP(S) URL.")
+                result.append({"kind": "PageCanonical", "url": url, "line": line_no})
+                continue
             if word == "heading" and context not in {"site", "theme", "header", "nav", "footer"}:
                 m = re.fullmatch(rf'heading\s+([1-6])\s+({_STRING})', text, re.I)
                 if not m: raise WebSourceError(f"Line {line_no}: write heading 1 \"Welcome\".")
@@ -211,8 +224,9 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
             "theme": tokens,
             "pages": [{
                 "route": page["route"], "title": page["title"] + " | " + site_node["name"],
-                "description": next((b["text"] for b in page["children"] if b["kind"] == "Text"), ""),
-                "blocks": [clean(b) for b in page["children"] if b["kind"] != "Color"],
+                "description": next((b["text"] for b in page["children"] if b["kind"] == "PageDescription"), next((b["text"] for b in page["children"] if b["kind"] == "Text"), "")),
+                **({"canonicalUrl": next(b["url"] for b in page["children"] if b["kind"] == "PageCanonical")} if any(b["kind"] == "PageCanonical" for b in page["children"]) else {}),
+                "blocks": [clean(b) for b in page["children"] if b["kind"] not in {"Color", "PageDescription", "PageCanonical"}],
             } for page in pages],
         },
     }
