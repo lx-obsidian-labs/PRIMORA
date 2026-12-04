@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except (ValueError, ParseError, PrimoraRuntimeError, EOFError, KeyboardInterrupt) as exc:
         if isinstance(exc, KeyboardInterrupt):
-            print("\\nPRIMORA: execution interrupted.", file=sys.stderr)
+            print("PRIMORA: execution interrupted.", file=sys.stderr)
         elif isinstance(exc, EOFError):
             print("PRIMORA: input ended before the program received an answer.", file=sys.stderr)
         else:
