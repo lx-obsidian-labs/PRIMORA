@@ -37,3 +37,50 @@ test("page metadata lowers to SEO fields and is not rendered as content", () => 
 test("canonical metadata must be absolute HTTP(S)", () => {
   assert.throws(()=>parseWebSource('site "Meta"\n page "Home" at "/"\n canonical "/home"\n end\nend'),/absolute HTTP/);
 });
+
+test("parameterized components expand into Web IR", () => {
+  const source = `site "Component Shop"
+    component "StoreHeader" (brand, shop_route)
+        header "{{brand}}"
+            nav
+                link "Shop" to "{{shop_route}}"
+            end
+        end
+    end
+    page "Home" at "/"
+        use "StoreHeader" brand "SOLE DISTRICT" shop_route "/shop"
+        heading 1 "Welcome"
+    end
+    page "Shop" at "/shop"
+        heading 1 "Shoes"
+    end
+  end`;
+  const doc=websiteAstToIR(parseWebSource(source));
+  const header=doc.site.pages[0].blocks[0];
+  assert.equal(header.kind,"Header");
+  assert.equal(header.brand,"SOLE DISTRICT");
+  assert.equal(header.children[0].children[0].to,"/shop");
+});
+test("component properties must match the declared signature", () => {
+  const source = `site "X"
+    component "Greeting" (name)
+        heading 1 "Hello {{name}}"
+    end
+    page "Home" at "/"
+        use "Greeting" wrong "World"
+    end
+  end`;
+  assert.throws(()=>parseWebSource(source),/properties mismatch/);
+});
+test("unknown components and unresolved placeholders are rejected", () => {
+  assert.throws(()=>parseWebSource('site "X"\\n page "Home" at "/"\\n use "Missing"\\n end\\nend'),/unknown component/);
+  const source = `site "X"
+    component "Greeting" (name)
+        heading 1 "Hello {{missing}}"
+    end
+    page "Home" at "/"
+        use "Greeting" name "World"
+    end
+  end`;
+  assert.throws(()=>websiteAstToIR(parseWebSource(source)),/missing component property/);
+});
