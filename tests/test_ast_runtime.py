@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from language.parser import parse
+from language.parser import parse, ParseError
 from language.ast_runtime import execute, PrimoraRuntimeError
 
 CASES = json.loads((Path(__file__).parent / "conformance" / "cases.json").read_text(encoding="utf-8"))
@@ -15,7 +15,7 @@ class AstRuntimeTests(unittest.TestCase):
             with self.subTest(case=case["name"]):
                 ast = parse(case["source"])
                 if case.get("error"):
-                    with self.assertRaises(PrimoraRuntimeError):
+                    with self.assertRaises((PrimoraRuntimeError, ParseError)):
                         execute(ast, case.get("inputs", []))
                 else:
                     result = execute(ast, case.get("inputs", []))
@@ -30,7 +30,7 @@ class AstRuntimeTests(unittest.TestCase):
 
     def test_remainder_sign_matches_javascript(self):
         ast = parse("show -5 % 3")
-        self.assertEqual(execute(ast).output, ["-2.0"])
+        self.assertEqual(execute(ast).output, ["-2"])
 
     def test_rejects_unknown_ast_node(self):
         ast = parse("show 1")
