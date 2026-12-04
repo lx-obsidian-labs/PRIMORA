@@ -24,7 +24,7 @@ class PrimoraTwentyTestApproach(unittest.TestCase):
         self.assertEqual(run(src).output, ["adult"])
 
     def test_05_does_not_rewrite_comparison_words_inside_text(self):
-        self.assertEqual(run('show "is at least"').output, ["is at least"])
+        self.assertEqual(run('show "is at least true false"').output, ["is at least true false"])
 
     def test_06_reads_and_saves_user_input(self):
         result = run('ask "Name?" and save as name\nshow "Hello " + name', ["Ava"])
