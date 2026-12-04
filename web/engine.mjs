@@ -30,9 +30,7 @@ function evaluate(source,vars){
     else throw new PrimoraError("I expected a number, text, true/false or a variable.");
     while(peek()[0]==="operator"&&PRECEDENCE[peek()[1]]!==undefined&&PRECEDENCE[peek()[1]]>=min){
       const op=take()[1],p=PRECEDENCE[op];
-      if(op==="and"&&!truth(left)){parse(p+1);left=false;continue;}
-      if(op==="or"&&truth(left)){parse(p+1);left=true;continue;}
-      const right=parse(p+1);
+            const right=parse(p+1);
       if(op==="and")left=truth(left)&&truth(right);
       else if(op==="or")left=truth(left)||truth(right);
       else if(op==="=="||op==="!="){const eq=typeof left===typeof right&&left===right;left=op==="=="?eq:!eq;}
@@ -75,7 +73,7 @@ export function execute(source,inputs=[]){
       const s=node.source;
       if(s.startsWith("show ")){if(output.length>=1000)throw new PrimoraError("Output limit reached (1,000 lines).");output.push(String(evaluate(s.slice(5),vars)));}
       else if(s.startsWith("set ")){const m=s.match(/^set\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)$/);if(!m)throw new PrimoraError("Line "+node.n+": write set name to value.");vars[m[1]]=evaluate(m[2],vars);}
-      else if(s.startsWith("ask ")){const m=s.match(/^ask\s+("(?:\\.|[^"\\])*")\s+and\s+save\s+as\s+([A-Za-z_][A-Za-z0-9_]*)$/);if(!m)throw new PrimoraError('Line '+node.n+': write ask "question" and save as name.');if(inputIndex>=inputs.length)throw new PrimoraError("Line "+node.n+": no input was provided.");vars[m[2]]=String(inputs[inputIndex++]);}
+      else if(s.startsWith("ask ")){const m=s.match(/^ask\s+("(?:\\.|[^"\\])*")\s+and\s+save\s+as\s+([A-Za-z_][A-Za-z0-9_]*)$/);if(!m)throw new PrimoraError('Line '+node.n+': write ask "question" and save as name.');const prompt=JSON.parse(m[1]);let answer;if(typeof inputs==="function")answer=inputs(prompt);else{if(inputIndex>=inputs.length)throw new PrimoraError("Line "+node.n+": no input was provided.");answer=inputs[inputIndex++];}if(answer===null||answer===undefined)throw new PrimoraError("Line "+node.n+": input was cancelled or not provided.");vars[m[2]]=String(answer);}
       else throw new PrimoraError("Line "+node.n+": unknown instruction. Try show, ask, set, if or repeat.");
     }
   }
