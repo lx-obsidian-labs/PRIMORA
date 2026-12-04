@@ -137,7 +137,7 @@ export function websiteAstToIR(ast) {
       const props=node.props;
       if(Object.values(props).some(v=>typeof v!=="string"||v.length>1000)) throw new WebSourceError(`Line ${node.line}: component properties must be text of at most 1000 characters.`);
       function substitute(value){
-        if(typeof value==="string") return value.replace(/\\{\\{([A-Za-z][A-Za-z0-9_]*)\\}\\}/g,(_,key)=>{if(!Object.hasOwn(props,key))throw new WebSourceError(`Line ${node.line}: missing component property ${key}.`);return props[key];});
+        if(typeof value==="string") return value.replace(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g,(_,key)=>{if(!Object.hasOwn(props,key))throw new WebSourceError(`Line ${node.line}: missing component property ${key}.`);return props[key];});
         if(Array.isArray(value)) return value.map(substitute);
         if(value&&typeof value==="object") return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,substitute(v)]));
         return value;
