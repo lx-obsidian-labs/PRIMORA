@@ -1,18 +1,18 @@
-"""AST-driven PRIMORA v1 evaluator.
-
-The evaluator accepts validated canonical AST data and never reparses source.
-Runtime capabilities (input/output) are injected by the caller.
-"""
+"""AST-driven PRIMORA v1 evaluator."""
 from __future__ import annotations
 
 import math
 import re
+from decimal import Decimal
 from dataclasses import dataclass, field
 from typing import Callable, Any
 
 
 class PrimoraRuntimeError(Exception):
     """A bounded, deterministic PRIMORA execution error."""
+
+
+MAX_SAFE_INTEGER = 9007199254740991
 
 
 @dataclass
@@ -37,6 +37,20 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _portable_number(value: Any, node: dict[str, Any]) -> float:
+    if not _is_number(value):
+        _fail("This operation needs a number.", node)
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        _fail("The number is outside the supported binary64 range.", node)
+    if not math.isfinite(number):
+        _fail("The calculation is outside the supported finite-number range.", node)
+    if number.is_integer() and abs(number) > MAX_SAFE_INTEGER:
+        _fail("Integer values must be within the safe range -9007199254740991 to 9007199254740991.", node)
+    return number
+
+
 def _truth(value: Any) -> bool:
     if isinstance(value, bool):
         return value
@@ -47,36 +61,39 @@ def _truth(value: Any) -> bool:
     _fail("This value has no PRIMORA truth value.")
 
 
-def _number(value: Any, node: dict[str, Any]) -> float | int:
-    if not _is_number(value):
-        _fail("This operation needs a number.", node)
-    return value
-
-
-def _finite(value: Any, node: dict[str, Any]) -> Any:
-    if _is_number(value) and not math.isfinite(value):
-        _fail("The calculation is outside the supported finite-number range.", node)
-    return value
-
-
 def _display(value: Any) -> str:
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+        if number == 0:
+            return "0"
+        absolute = abs(number)
+        raw = repr(number).lower()
+        if 1e-6 <= absolute < 1e21:
+            rendered = format(Decimal(raw), "f")
+            if "." in rendered:
+                rendered = rendered.rstrip("0").rstrip(".")
+            return rendered
+        if "e" in raw:
+            mantissa, exponent = raw.split("e")
+            if mantissa.endswith(".0"):
+                mantissa = mantissa[:-2]
+            exp = int(exponent)
+            return f"{mantissa}e{'+' if exp >= 0 else ''}{exp}"
+        return raw
     return str(value)
 
 
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _BINARY = {"+", "-", "*", "/", "//", "%", "==", "!=", ">", ">=", "<", "<=", "and", "or"}
 _STATEMENT_FIELDS = {
-    "Show": {"kind", "span", "value"},
-    "Ask": {"kind", "span", "prompt", "target"},
-    "Set": {"kind", "span", "target", "value"},
-    "If": {"kind", "span", "condition", "then", "else"},
+    "Show": {"kind", "span", "value"}, "Ask": {"kind", "span", "prompt", "target"},
+    "Set": {"kind", "span", "target", "value"}, "If": {"kind", "span", "condition", "then", "else"},
     "Repeat": {"kind", "span", "count", "body"},
 }
 _EXPRESSION_FIELDS = {
-    "Literal": {"kind", "span", "value"},
-    "Identifier": {"kind", "span", "name"},
+    "Literal": {"kind", "span", "value"}, "Identifier": {"kind", "span", "name"},
     "UnaryExpression": {"kind", "span", "operator", "operand"},
     "BinaryExpression": {"kind", "span", "operator", "left", "right"},
 }
@@ -110,12 +127,13 @@ def _validate_expression(node: Any, state: dict[str, int], depth: int) -> None:
     kind = node.get("kind")
     fields = _EXPRESSION_FIELDS.get(kind)
     if fields is None or set(node) != fields:
-        _fail("Expression node has an unknown kind or invalid fields.", node if isinstance(node, dict) else None)
+        _fail("Expression node has an unknown kind or invalid fields.", node)
     _validate_span(node)
     if kind == "Literal":
         value = node["value"]
-        if not (isinstance(value, (str, bool, int, float)) and
-                (not isinstance(value, float) or math.isfinite(value))):
+        if isinstance(value, bool) or isinstance(value, (int, float)):
+            _portable_number(value, node)
+        elif not isinstance(value, str):
             _fail("AST literal must be text, a boolean or a finite number.", node)
         if isinstance(value, str) and len(value) > 50000:
             _fail("AST text literal exceeds 50,000 characters.", node)
@@ -168,7 +186,6 @@ def _validate_statements(nodes: Any, state: dict[str, int], depth: int) -> None:
             _validate_statements(node["body"], state, depth + 1)
 
 
-
 def _validate_program(program: dict[str, Any]) -> None:
     if not isinstance(program, dict) or set(program) != {"kind", "version", "span", "body"}:
         _fail("Expected a canonical PRIMORA AST v1 Program with exact fields.")
@@ -179,16 +196,10 @@ def _validate_program(program: dict[str, Any]) -> None:
 
 
 def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
-    if not isinstance(expression, dict):
-        _fail("Invalid expression node.")
     kind = expression.get("kind")
     if kind == "Literal":
-        value = expression.get("value")
-        if isinstance(value, float) and not math.isfinite(value):
-            _fail("Non-finite numeric literals are not supported.", expression)
-        if not isinstance(value, (str, bool, int, float)):
-            _fail("Unsupported literal value.", expression)
-        return value
+        value = expression["value"]
+        return _portable_number(value, expression) if _is_number(value) else value
     if kind == "Identifier":
         name = expression.get("name")
         if name not in variables:
@@ -199,14 +210,14 @@ def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
         operator = expression["operator"]
         if operator == "not":
             return not _truth(value)
-        number = _number(value, expression)
-        return _finite(number if operator == "+" else -number, expression)
+        number = _portable_number(value, expression)
+        return _portable_number(number if operator == "+" else -number, expression)
     if kind != "BinaryExpression":
         _fail(f"Unknown expression node '{kind}'.", expression)
 
     left = evaluate(expression["left"], variables)
     right = evaluate(expression["right"], variables)
-    operator = expression.get("operator")
+    operator = expression["operator"]
     if operator == "and":
         return _truth(left) and _truth(right)
     if operator == "or":
@@ -220,17 +231,17 @@ def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
             _fail("Compare two numbers or two pieces of text.", expression)
         return {"<": left < right, ">": left > right,
                 "<=": left <= right, ">=": left >= right}[operator]
-    if operator == "+":
-        if isinstance(left, str) and isinstance(right, str):
-            return left + right
-        if _is_number(left) and _is_number(right):
-            return _finite(left + right, expression)
-        _fail("Use + with two numbers or two pieces of text.", expression)
-    if operator in ("-", "*", "/", "//", "%"):
-        a, b = _number(left, expression), _number(right, expression)
-        if operator in ("/", "//", "%") and b == 0:
-            _fail("You cannot divide by zero.", expression)
-        if operator == "-":
+    if operator == "+" and isinstance(left, str) and isinstance(right, str):
+        return left + right
+    if operator not in {"+", "-", "*", "/", "//", "%"}:
+        _fail(f"Unsupported operator '{operator}'.", expression)
+    a, b = _portable_number(left, expression), _portable_number(right, expression)
+    if operator in ("/", "//", "%") and b == 0:
+        _fail("You cannot divide by zero.", expression)
+    try:
+        if operator == "+":
+            result = a + b
+        elif operator == "-":
             result = a - b
         elif operator == "*":
             result = a * b
@@ -240,13 +251,14 @@ def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
             result = math.floor(a / b)
         else:
             result = math.fmod(a, b)
-        return _finite(result, expression)
-    _fail(f"Unsupported operator '{operator}'.", expression)
+    except (OverflowError, ZeroDivisionError):
+        _fail("The calculation is outside the supported finite-number range.", expression)
+    return _portable_number(result, expression)
 
 
 def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | None = None,
             context: RuntimeContext | None = None) -> RuntimeContext:
-    """Execute a canonical AST after strict structural validation."""
+    """Execute a canonical AST after strict structural and numeric validation."""
     _validate_program(program)
     if context is None:
         values = iter(inputs or []) if not callable(inputs) else None
@@ -273,8 +285,7 @@ def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | 
             if kind == "Show":
                 if len(context.output) >= context.output_limit:
                     _fail(f"Output limit reached ({context.output_limit} lines).", statement)
-                value = evaluate(statement["value"], context.variables)
-                context.output.append(_display(value))
+                context.output.append(_display(evaluate(statement["value"], context.variables)))
             elif kind == "Ask":
                 try:
                     answer = context.input_fn(statement["prompt"])
@@ -284,16 +295,15 @@ def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | 
                     _fail("Input was cancelled or not provided.", statement)
                 context.variables[statement["target"]] = str(answer)
             elif kind == "Set":
-                value = evaluate(statement["value"], context.variables)
-                context.variables[statement["target"]] = value
+                context.variables[statement["target"]] = evaluate(statement["value"], context.variables)
             elif kind == "If":
                 condition = evaluate(statement["condition"], context.variables)
                 statements(statement["then"] if _truth(condition) else statement["else"], depth + 1)
             elif kind == "Repeat":
-                count = evaluate(statement["count"], context.variables)
-                if not isinstance(count, int) or isinstance(count, bool) or not 0 <= count <= context.repeat_limit:
+                count = _portable_number(evaluate(statement["count"], context.variables), statement)
+                if not count.is_integer() or not 0 <= count <= context.repeat_limit:
                     _fail(f"repeat needs a whole number from 0 to {context.repeat_limit}.", statement)
-                for _ in range(count):
+                for _ in range(int(count)):
                     statements(statement["body"], depth + 1)
 
     statements(program["body"])
