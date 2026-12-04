@@ -139,7 +139,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
                 index += 1
                 result[-1]["line"] = line_no
                 continue
-            if word == "slot" and context in {"component", "section", "container", "grid", "card"}:
+            if word == "slot" and context in {"page", "component", "section", "container", "grid", "card"}:
                 m = re.fullmatch(rf'slot\s+({_STRING})', text, re.I)
                 if not m: raise WebSourceError(f"Line {line_no}: write slot \"content\".")
                 slot_name = _string(m.group(1), line_no)
