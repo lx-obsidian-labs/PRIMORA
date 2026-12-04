@@ -95,7 +95,7 @@ class WebSourceTests(unittest.TestCase):
 
 
     def test_renderer_emits_search_and_social_metadata(self):
-        source = 'site "Meta"\\n page "Home" at "/"\\n description "A clear summary."\\n canonical "https://example.com/"\\n heading 1 "Hello"\\n end\\nend'
+        source = 'site "Meta"\n page "Home" at "/"\n description "A clear summary."\n canonical "https://example.com/"\n heading 1 "Hello"\n end\nend'
         document = website_ast_to_ir(parse_web_source(source))
         with tempfile.TemporaryDirectory() as temp:
             build_static_site(document, temp)
