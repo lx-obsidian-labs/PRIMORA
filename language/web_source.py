@@ -262,6 +262,8 @@ def parse_web_source(source: str) -> dict[str, Any]:
         declared = collect_slots(definition["children"])
         if len(declared) != len(set(declared)): raise WebSourceError(f"Component {definition['name']!r} declares duplicate slots.")
     for page in pages:
+        if collect_slots(page["children"]): raise WebSourceError("Line " + str(page["line"]) + ": slots may only be declared inside components.")
+    for page in pages:
         for use in [n for n in page["children"] if n["kind"] == "ComponentUse"]:
             declared = set(collect_slots(component_map[use["name"]]["children"]))
             fills = [n["name"] for n in use.get("children", [])]
