@@ -42,7 +42,7 @@ The readable vocabulary is a design choice. Strict parsing is essential: source 
 |---|---|---|
 | Language | Syntax, values and semantics | Early v0.1 specification |
 | Engine | Lexer, parser, AST, evaluator and runtime | Legacy source runtimes plus new AST runtime prototypes |
-| Studio | Browser text editing and local execution | Prototype |
+| Studio | Browser text editing and local execution through AST v1 | Prototype; AST execution integrated |
 | Visual | Node-based authoring over canonical AST | Planned |
 | Platform | Hosted jobs, tickets, workers, storage and caches | Proposed |
 | Theory | Mathematical research into prime relationships | Research programme |
