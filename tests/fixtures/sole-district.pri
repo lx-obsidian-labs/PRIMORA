@@ -5,6 +5,7 @@ site "SOLE DISTRICT"
     end
 
     page "Home" at "/"
+        description "Discover SOLE DISTRICT footwear, everyday comfort and street-ready style."
         header "SOLE DISTRICT"
             nav "Main navigation"
                 link "Home" to "/"
