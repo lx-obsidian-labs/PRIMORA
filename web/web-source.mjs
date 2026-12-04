@@ -61,7 +61,7 @@ export function parseWebSource(source) {
         n={kind:"Navigation",label:m[1]?str(m[1],line):"Main navigation",children:parseBlock("nav",depth+1)};
       } else if(word==="footer" && ["page","component","slot_fill"].includes(context) && text.toLowerCase()==="footer") {
         n={kind:"Footer",children:parseBlock("footer",depth+1)};
-      } else if(word==="slot" && ["component","section","container","grid","card"].includes(context)) {
+      } else if(word==="slot" && ["page","component","section","container","grid","card"].includes(context)) {
         m=match(text,"^slot\\s+("+quoted+")$");if(!m)throw new WebSourceError("Line "+line+": write slot \"content\".");
         const name=str(m[1],line);if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name))throw new WebSourceError("Line "+line+": slot names must be simple identifiers.");
         n={kind:"ComponentSlot",name,line};
