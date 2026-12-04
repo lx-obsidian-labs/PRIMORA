@@ -84,3 +84,17 @@ test("unknown components and unresolved placeholders are rejected", () => {
   end`;
   assert.throws(()=>websiteAstToIR(parseWebSource(source)),/missing component property/);
 });
+
+test("expanded components cannot introduce dangling internal routes", () => {
+  const source = `site "X"
+    component "BadFooter" (target)
+        footer
+            link "Broken" to "{{target}}"
+        end
+    end
+    page "Home" at "/"
+        use "BadFooter" target "/missing"
+    end
+  end`;
+  assert.throws(()=>websiteAstToIR(parseWebSource(source)),/component-expanded link target/);
+});
