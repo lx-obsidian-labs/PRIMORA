@@ -1,0 +1,45 @@
+import json
+import unittest
+from pathlib import Path
+
+from language.web_ir import WebIRValidationError, validate_web_ir
+
+
+FIXTURE = Path(__file__).parent / "fixtures" / "web-site-v1.json"
+
+
+class WebIRTests(unittest.TestCase):
+    def setUp(self):
+        self.document = json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+    def test_shared_fixture_is_valid(self):
+        self.assertIs(validate_web_ir(self.document), self.document)
+
+    def test_rejects_unknown_nodes(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "RawHTML", "html": "<script>"})
+        with self.assertRaisesRegex(WebIRValidationError, "unknown block kind"):
+            validate_web_ir(self.document)
+
+    def test_rejects_script_urls(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "Link", "label": "Bad", "to": "javascript:alert(1)"})
+        with self.assertRaisesRegex(WebIRValidationError, "URL scheme"):
+            validate_web_ir(self.document)
+
+    def test_rejects_duplicate_routes(self):
+        self.document["site"]["pages"].append(dict(self.document["site"]["pages"][0]))
+        with self.assertRaisesRegex(WebIRValidationError, "duplicate page route"):
+            validate_web_ir(self.document)
+
+    def test_requires_alt_text_for_non_decorative_image(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "Image", "asset": "hero", "decorative": False})
+        with self.assertRaisesRegex(WebIRValidationError, "alt"):
+            validate_web_ir(self.document)
+
+    def test_rejects_path_traversal(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "Link", "label": "Bad", "to": "/../../secret"})
+        with self.assertRaisesRegex(WebIRValidationError, "path traversal"):
+            validate_web_ir(self.document)
+
+
+if __name__ == "__main__":
+    unittest.main()
