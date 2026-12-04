@@ -186,3 +186,22 @@ end"""
             website_ast_to_ir(parse_web_source(source))
 if __name__ == "__main__":
     unittest.main()
+    def test_typed_component_properties_validate_values(self):
+        valid = """site "Typed"
+    component "Info" (label: text, amount: number, active: boolean, target: route)
+        card "{{label}}"
+            text "{{amount}} {{active}}"
+            link "Open" to "{{target}}"
+        end
+    end
+    page "Home" at "/"
+        use "Info" label "Orders" amount "12.5" active "true" target "/"
+    end
+end"""
+        block = website_ast_to_ir(parse_web_source(valid))["site"]["pages"][0]["blocks"][0]
+        self.assertEqual(block["title"], "Orders")
+        self.assertEqual(block["children"][0]["text"], "12.5 true")
+        for value, message in [("twelve", "number"), ("yes", "boolean"), ("//evil.example", "route")]:
+            source = valid.replace('amount "12.5"', f'amount "{value}"') if message == "number" else valid.replace('active "true"', f'active "{value}"') if message == "boolean" else valid.replace('target "/"', f'target "{value}"')
+            with self.subTest(value=value), self.assertRaisesRegex(WebSourceError, "valid "+message):
+                parse_web_source(source)
