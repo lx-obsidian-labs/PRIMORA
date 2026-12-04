@@ -17,7 +17,7 @@
       "type": "object",
       "properties": {
         "colors": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^(#[0-9A-Fa-f]{3,8}|[A-Za-z]{1,30})$" }, "maxProperties": 40 },
-        "fonts": { "type": "object", "propertyNames": { "pattern": "^(body|heading|mono)$" }, "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9 ,_'\\"-]{1,200}$" } },
+        "fonts": { "type": "object", "propertyNames": { "pattern": "^(body|heading|mono)$" }, "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9 ,_-]{1,200}$" } },
         "spacing": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em|%)$" } },
         "radius": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em|%)$" } }
       },
