@@ -155,7 +155,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
                 index += 1
                 result.append({"kind": "ComponentFill", "name": fill_name, "children": children, "line": line_no})
                 continue
-            if word == "use" and context == "page":
+            if word == "use" and context in {"page", "component", "slot_fill", "section", "container", "grid", "card"}:
                 m = re.match(rf'use\s+({_STRING})', text, re.I)
                 if not m: raise WebSourceError(f"Line {line_no}: write use ComponentName property value.")
                 name = _string(m.group(1), line_no)
@@ -300,14 +300,15 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
     tokens = themes[0]["tokens"] if themes else _PRESETS["minimal"]
     components = {n["name"]: n for n in site_node["children"] if n["kind"] == "ComponentDefinition"}
     routes = {n["route"] for n in pages}
-    def expand(nodes: list[dict[str, Any]], depth: int = 0) -> list[dict[str, Any]]:
+    def expand(nodes: list[dict[str, Any]], depth: int = 0, stack: tuple[str, ...] = ()) -> list[dict[str, Any]]:
         if depth > 16: raise WebSourceError("Component expansion exceeds 16 levels.")
         output = []
         for node in nodes:
             if node["kind"] != "ComponentUse":
-                copied = {k: expand(v, depth) if k == "children" else v for k, v in node.items()}
+                copied = {k: expand(v, depth, stack) if k == "children" else v for k, v in node.items()}
                 output.append(copied)
                 continue
+            if node["name"] in stack: raise WebSourceError("Component cycle detected: " + " -> ".join((*stack, node["name"])) + ".")
             definition = components[node["name"]]
             props = node["props"]
             def substitute(value: Any) -> Any:
@@ -327,7 +328,7 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
                 copied = {k: ([item for sub in v for item in inject(sub)] if k == "children" else substitute(v)) for k, v in child.items()}
                 return [copied]
             templates = [item for child in definition["children"] for item in inject(child)]
-            output.extend(expand(templates, depth + 1))
+            output.extend(expand(templates, depth + 1, (*stack, node["name"])))
         for item in output:
             if item["kind"] in {"Link", "Button"} and item["to"].startswith("/") and item["to"] not in routes:
                 raise WebSourceError(f"Line {item.get('line', 1)}: component-expanded link target {item['to']!r} does not match a page route.")
