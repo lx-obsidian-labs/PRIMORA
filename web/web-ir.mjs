@@ -10,7 +10,6 @@ const FIELDS = {
   Image: ["kind", "asset", "alt", "decorative", "width", "height"],
   Card: ["kind", "title", "children"], Header: ["kind", "brand", "children"],
   Navigation: ["kind", "label", "children"], Footer: ["kind", "children"],
-  Quote: ["kind", "text"], List: ["kind", "items"], Divider: ["kind"], Badge: ["kind", "label"],
   Quote: ["kind", "text", "citation"], List: ["kind", "ordered", "items"], Divider: ["kind"], Badge: ["kind", "label", "variant"],
 };
 const REQUIRED = {
@@ -21,6 +20,7 @@ const REQUIRED = {
   Image: ["kind", "asset", "decorative"], Card: ["kind", "title", "children"],
   Header: ["kind", "brand", "children"], Navigation: ["kind", "label", "children"],
   Footer: ["kind", "children"],
+  Quote: ["kind", "text"], List: ["kind", "items"], Divider: ["kind"], Badge: ["kind", "label"],
 };
 const fail = (path, message) => { throw new WebIRValidationError(path + ": " + message); };
 function text(value, path, min = 0, max = 10000) {
