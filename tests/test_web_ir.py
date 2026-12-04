@@ -15,6 +15,19 @@ class WebIRTests(unittest.TestCase):
     def test_shared_fixture_is_valid(self):
         self.assertIs(validate_web_ir(self.document), self.document)
 
+    def test_accepts_rich_content_nodes(self):
+        self.document["site"]["pages"][0]["blocks"].extend([
+            {"kind": "Quote", "text": "Built for everyday.", "citation": "SOLE DISTRICT"},
+            {"kind": "List", "ordered": True, "items": ["Leather upper", "Rubber sole"]},
+            {"kind": "Divider"}, {"kind": "Badge", "label": "New", "variant": "success"}
+        ])
+        self.assertIs(validate_web_ir(self.document), self.document)
+
+    def test_rejects_empty_rich_content_list(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "List", "items": []})
+        with self.assertRaisesRegex(WebIRValidationError, "1..100 list items"):
+            validate_web_ir(self.document)
+
     def test_rejects_unknown_nodes(self):
         self.document["site"]["pages"][0]["blocks"].append({"kind": "RawHTML", "html": "<script>"})
         with self.assertRaisesRegex(WebIRValidationError, "unknown block kind"):
