@@ -40,6 +40,16 @@ class WebIRTests(unittest.TestCase):
         with self.assertRaisesRegex(WebIRValidationError, "path traversal"):
             validate_web_ir(self.document)
 
+    def test_rejects_css_declaration_injection(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "Stack", "direction": "vertical", "gap": "1rem;color:red", "children": []})
+        with self.assertRaisesRegex(WebIRValidationError, "numeric CSS length"):
+            validate_web_ir(self.document)
+
+    def test_rejects_unsafe_theme_css_value(self):
+        self.document["site"]["theme"]["colors"]["primary"] = "red;background:url(https://evil.example)"
+        with self.assertRaisesRegex(WebIRValidationError, "hex colour or CSS colour name"):
+            validate_web_ir(self.document)
+
 
 if __name__ == "__main__":
     unittest.main()
