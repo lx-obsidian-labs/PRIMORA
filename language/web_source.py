@@ -1,0 +1,199 @@
+"""Native PRIMORA website source parser and AST v2 -> Web Document IR v1 lowering.
+
+This deliberately supports a small, explicit declarative subset. It does not
+change or reinterpret executable AST v1 programs.
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+
+class WebSourceError(ValueError):
+    """Source-located website syntax error."""
+
+
+_STRING = r'"(?:\\.|[^"\\])*"'
+_ROUTE = r'"/(?:[^"\\]|\\.)*"'
+_IDENT = r'[A-Za-z][A-Za-z0-9_-]*'
+_PRESETS = {
+    "streetwear": {
+        "colors": {"primary": "#D6FF3F", "background": "#10110E", "surface": "#1B1D18", "text": "#F5F5EF", "muted": "#B4B8AA", "border": "#34382D"},
+        "fonts": {"body": "Arial, sans-serif", "heading": "Arial, sans-serif"},
+        "spacing": {"section": "5rem"}, "radius": {"card": "1.25rem"},
+    },
+    "minimal": {
+        "colors": {"primary": "#222222", "background": "#FFFFFF", "surface": "#F5F5F5", "text": "#171717", "muted": "#666666", "border": "#DDDDDD"},
+        "fonts": {"body": "Arial, sans-serif", "heading": "Arial, sans-serif"},
+        "spacing": {"section": "4rem"}, "radius": {"card": "0.5rem"},
+    },
+    "studio": {
+        "colors": {"primary": "#2E6BFF", "background": "#0B0B0F", "surface": "#171923", "text": "#F7F8FA", "muted": "#A7ADBA", "border": "#303544"},
+        "fonts": {"body": "Arial, sans-serif", "heading": "Arial, sans-serif"},
+        "spacing": {"section": "5rem"}, "radius": {"card": "1rem"},
+    },
+}
+
+
+def _string(raw: str, line: int) -> str:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise WebSourceError(f"Line {line}, column {exc.colno}: invalid quoted string.") from None
+    if not isinstance(value, str):
+        raise WebSourceError(f"Line {line}: expected quoted text.")
+    return value
+
+
+def parse_web_source(source: str) -> dict[str, Any]:
+    """Parse the v2 declarative website subset into a versioned AST."""
+    if not isinstance(source, str):
+        raise TypeError("PRIMORA website source must be text.")
+    if len(source) > 50_000:
+        raise WebSourceError("Website source exceeds the 50,000-character limit.")
+    lines = [(i, raw.strip()) for i, raw in enumerate(source.splitlines(), 1)
+             if raw.strip() and not raw.lstrip().startswith("#")]
+    if not lines or not lines[0][1].startswith("site "):
+        raise WebSourceError("Line 1: a website project must begin with site \"Your brand\".")
+    index = 0
+
+    def block(stops: set[str], depth: int, context: str) -> list[dict[str, Any]]:
+        nonlocal index
+        if depth > 24:
+            raise WebSourceError("Website blocks are nested too deeply (24 limit).")
+        result: list[dict[str, Any]] = []
+        while index < len(lines):
+            line_no, text = lines[index]
+            word = text.split(None, 1)[0].lower()
+            if word in stops:
+                break
+            index += 1
+            if word in {"site", "theme", "page", "section", "container", "grid", "card", "header", "nav", "footer"}:
+                if word == "site" and depth == 0:
+                    m = re.fullmatch(rf'site\s+({_STRING})', text)
+                    if not m: raise WebSourceError(f"Line {line_no}: write site \"Brand name\".")
+                    result.append({"kind": "Site", "name": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "site")})
+                elif word == "theme" and context == "site":
+                    m = re.fullmatch(rf'theme\s+({_STRING})', text)
+                    if not m: raise WebSourceError(f"Line {line_no}: write theme \"streetwear\".")
+                    preset = _string(m.group(1), line_no).lower()
+                    if preset not in _PRESETS: raise WebSourceError(f"Line {line_no}: unknown theme {preset!r}; choose streetwear, minimal or studio.")
+                    colors = dict(_PRESETS[preset]["colors"])
+                    theme_children = block({"end"}, depth + 1, "theme")
+                    for child in theme_children:
+                        if child["kind"] != "Color": raise WebSourceError(f"Line {child['line']}: only color tokens are allowed inside theme.")
+                        colors[child["name"]] = child["value"]
+                    result.append({"kind": "Theme", "preset": preset, "tokens": {**_PRESETS[preset], "colors": colors}})
+                elif word == "page" and context == "site":
+                    m = re.fullmatch(rf'page\s+({_STRING})\s+at\s+({_ROUTE})', text, re.I)
+                    if not m: raise WebSourceError(f"Line {line_no}: write page \"Home\" at \"/\".")
+                    result.append({"kind": "Page", "title": _string(m.group(1), line_no), "route": _string(m.group(2), line_no), "children": block({"end"}, depth + 1, "page")})
+                elif word == "section" and context in {"page", "section"}:
+                    m = re.fullmatch(rf'section\s+({_STRING})', text)
+                    if not m: raise WebSourceError(f"Line {line_no}: write section \"Hero\".")
+                    result.append({"kind": "Section", "label": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "section")})
+                elif word == "container" and context in {"page", "section", "card"}:
+                    m = re.fullmatch(r'container(?:\s+(narrow|standard|wide|full))?', text, re.I)
+                    if not m: raise WebSourceError(f"Line {line_no}: use container, container wide, narrow, standard or full.")
+                    result.append({"kind": "Container", "width": (m.group(1) or "standard").lower(), "children": block({"end"}, depth + 1, "container")})
+                elif word == "grid" and context in {"page", "section", "container"}:
+                    m = re.fullmatch(r'grid(?:\s+min\s+([0-9]+(?:\.[0-9]+)?(?:px|rem)))?', text, re.I)
+                    if not m: raise WebSourceError(f"Line {line_no}: write grid or grid min 16rem.")
+                    result.append({"kind": "Grid", "minItemWidth": m.group(1) or "16rem", "gap": "1.25rem", "children": block({"end"}, depth + 1, "grid")})
+                elif word == "card" and context in {"grid", "section", "container"}:
+                    m = re.fullmatch(rf'card\s+({_STRING})', text)
+                    if not m: raise WebSourceError(f"Line {line_no}: write card \"Product name\".")
+                    result.append({"kind": "Card", "title": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "card")})
+                elif word == "header" and context == "page":
+                    m = re.fullmatch(rf'header\s+({_STRING})', text)
+                    if not m: raise WebSourceError(f"Line {line_no}: write header \"Brand name\".")
+                    result.append({"kind": "Header", "brand": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "header")})
+                elif word == "nav" and context == "header":
+                    m = re.fullmatch(rf'nav(?:\s+({_STRING}))?', text)
+                    if not m: raise WebSourceError(f"Line {line_no}: write nav or nav \"Main navigation\".")
+                    result.append({"kind": "Navigation", "label": _string(m.group(1), line_no) if m.group(1) else "Main navigation", "children": block({"end"}, depth + 1, "nav")})
+                elif word == "footer" and context == "page":
+                    if text.lower() != "footer": raise WebSourceError(f"Line {line_no}: write footer.")
+                    result.append({"kind": "Footer", "children": block({"end"}, depth + 1, "footer")})
+                else:
+                    raise WebSourceError(f"Line {line_no}: '{word}' is not allowed inside {context}.")
+                if index >= len(lines) or lines[index][1].lower() != "end":
+                    raise WebSourceError(f"Line {line_no}: this '{word}' block needs 'end'.")
+                index += 1
+                result[-1]["line"] = line_no
+                continue
+            if word == "color" and context == "theme":
+                m = re.fullmatch(rf'color\s+({_IDENT})\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write color primary \"#D6FF3F\".")
+                result.append({"kind": "Color", "name": m.group(1), "value": _string(m.group(2), line_no), "line": line_no})
+                continue
+            if word == "heading" and context not in {"site", "theme", "header", "nav", "footer"}:
+                m = re.fullmatch(rf'heading\s+([1-6])\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write heading 1 \"Welcome\".")
+                result.append({"kind": "Heading", "level": int(m.group(1)), "text": _string(m.group(2), line_no), "line": line_no})
+                continue
+            if word == "text" and context not in {"site", "theme"}:
+                m = re.fullmatch(rf'text\s+({_STRING})', text)
+                if not m: raise WebSourceError(f"Line {line_no}: write text \"Your paragraph\".")
+                result.append({"kind": "Text", "text": _string(m.group(1), line_no), "line": line_no})
+                continue
+            if word in {"link", "button"} and context not in {"site", "theme", "header", "nav", "footer"}:
+                m = re.fullmatch(rf'{word}\s+({_STRING})\s+to\s+({_STRING})(?:\s+(primary|secondary|text))?', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write {word} \"Label\" to \"/route\".")
+                label, target = _string(m.group(1), line_no), _string(m.group(2), line_no)
+                node = {"kind": "Button" if word == "button" else "Link", "label": label, "to": target, "line": line_no}
+                if word == "button": node["variant"] = (m.group(3) or "primary").lower()
+                result.append(node)
+                continue
+            if word == "link" and context in {"nav", "footer"}:
+                m = re.fullmatch(rf'link\s+({_STRING})\s+to\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write link \"Shop\" to \"/shop\".")
+                result.append({"kind": "Link", "label": _string(m.group(1), line_no), "to": _string(m.group(2), line_no), "line": line_no})
+                continue
+            if word == "image" and context not in {"site", "theme", "header", "nav", "footer"}:
+                m = re.fullmatch(rf'image\s+({_IDENT})\s+alt\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write image asset_id alt \"Description\".")
+                result.append({"kind": "Image", "asset": m.group(1), "alt": _string(m.group(2), line_no), "decorative": False, "line": line_no})
+                continue
+            raise WebSourceError(f"Line {line_no}: unknown website instruction '{text.split()[0]}'.")
+        return result
+
+    tree = block(set(), 0, "root")
+    if index != len(lines) or len(tree) != 1 or tree[0]["kind"] != "Site":
+        raise WebSourceError("A website source must contain exactly one site block.")
+    site = tree[0]
+    themes = [n for n in site["children"] if n["kind"] == "Theme"]
+    pages = [n for n in site["children"] if n["kind"] == "Page"]
+    if len(themes) > 1: raise WebSourceError("A site may define only one theme block.")
+    if not 1 <= len(pages) <= 100: raise WebSourceError("A site must define between 1 and 100 pages.")
+    ast = {"kind": "WebsiteProgram", "version": "2", "body": site}
+    return ast
+
+
+def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
+    """Lower the website AST v2 subset to the stable Web Document IR v1."""
+    if ast.get("kind") != "WebsiteProgram" or ast.get("version") != "2":
+        raise WebSourceError("Expected PRIMORA website AST version 2.")
+    site_node = ast["body"]
+    themes = [n for n in site_node["children"] if n["kind"] == "Theme"]
+    pages = [n for n in site_node["children"] if n["kind"] == "Page"]
+    tokens = themes[0]["tokens"] if themes else _PRESETS["minimal"]
+    def clean(node: dict[str, Any]) -> dict[str, Any]:
+        kind = node["kind"]
+        if kind == "Color": raise WebSourceError("Internal error: theme token leaked into page content.")
+        out = {k: v for k, v in node.items() if k not in {"line", "children"}}
+        if "children" in node: out["children"] = [clean(child) for child in node["children"]]
+        return out
+    return {
+        "kind": "WebSite", "version": "1",
+        "site": {
+            "name": site_node["name"], "basePath": "/", "defaultLocale": "en",
+            "theme": tokens,
+            "pages": [{
+                "route": page["route"], "title": page["title"] + " | " + site_node["name"],
+                "description": next((b["text"] for b in page["children"] if b["kind"] == "Text"), ""),
+                "blocks": [clean(b) for b in page["children"] if b["kind"] != "Color"],
+            } for page in pages],
+        },
+    }
