@@ -134,15 +134,15 @@ def parse_web_source(source: str) -> dict[str, Any]:
                 result.append({"kind": "Color", "name": token, "value": value, "line": line_no})
                 continue
             if word == "description" and context == "page":
-                m = re.fullmatch(rf'description\\s+({_STRING})', text, re.I)
-                if not m: raise WebSourceError(f"Line {line_no}: write description \\"A concise page summary.\\".")
+                m = re.fullmatch(rf'description\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f'Line {line_no}: write description "A concise page summary.".')
                 result.append({"kind": "PageDescription", "text": _string(m.group(1), line_no), "line": line_no})
                 continue
             if word == "canonical" and context == "page":
-                m = re.fullmatch(rf'canonical\\s+({_STRING})', text, re.I)
-                if not m: raise WebSourceError(f"Line {line_no}: write canonical \\"https://example.com/page\\".")
+                m = re.fullmatch(rf'canonical\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f'Line {line_no}: write canonical "https://example.com/page".')
                 url = _string(m.group(1), line_no)
-                if not re.fullmatch(r'https?://[^/\\s]+(?:/[^\\s]*)?', url, re.I):
+                if not re.fullmatch(r'https?://[^/\s]+(?:/[^\s]*)?', url, re.I):
                     raise WebSourceError(f"Line {line_no}: canonical must be an absolute HTTP(S) URL.")
                 result.append({"kind": "PageCanonical", "url": url, "line": line_no})
                 continue
