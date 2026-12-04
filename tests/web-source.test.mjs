@@ -121,18 +121,18 @@ test("typed component properties validate text, number, boolean and route values
 
 
 test("component slots inject custom child content into reusable layouts", () => {
-  const source = "site \\"Slots\\"\\ncomponent \\"FeatureCard\\" (title: text)\\ncard \\"{{title}}\\"\\nslot \\"body\\"\\nend\\nend\\npage \\"Home\\" at \\"/\\"\\nuse \\"FeatureCard\\" title \\"Why PRIMORA\\"\\nfill \\"body\\"\\nheading 2 \\"Built for creators\\"\\ntext \\"Write once and reuse.\\"\\nend\\nend\\nend\\nend";
+  const source = "site \"Slots\"\ncomponent \"FeatureCard\" (title: text)\ncard \"{{title}}\"\nslot \"body\"\nend\nend\npage \"Home\" at \"/\"\nuse \"FeatureCard\" title \"Why PRIMORA\"\nfill \"body\"\nheading 2 \"Built for creators\"\ntext \"Write once and reuse.\"\nend\nend\nend\nend";
   const blocks=websiteAstToIR(parseWebSource(source)).site.pages[0].blocks;
   assert.equal(blocks[0].title,"Why PRIMORA");
   assert.deepEqual(blocks[0].children.map(x=>x.kind),["Heading","Text"]);
   assert.equal(blocks[0].children[1].text,"Write once and reuse.");
 });
 test("component slots reject duplicate and unknown fills", () => {
-  const source = "site \\"Slots\\"\\ncomponent \\"Panel\\"\\nslot \\"body\\"\\nend\\npage \\"Home\\" at \\"/\\"\\nuse \\"Panel\\"\\nfill \\"body\\"\\ntext \\"One\\"\\nend\\nfill \\"body\\"\\ntext \\"Two\\"\\nend\\nend\\nend\\nend";
+  const source = "site \"Slots\"\ncomponent \"Panel\"\nslot \"body\"\nend\npage \"Home\" at \"/\"\nuse \"Panel\"\nfill \"body\"\ntext \"One\"\nend\nfill \"body\"\ntext \"Two\"\nend\nend\nend\nend";
   assert.throws(()=>parseWebSource(source),/duplicate slot fill/);
   assert.throws(()=>parseWebSource(source.replaceAll('fill "body"','fill "missing"')),/has no slot/);
 });
 test("slot declarations outside components are rejected", () => {
-  const source = "site \\"Slots\\"\\npage \\"Home\\" at \\"/\\"\\nslot \\"body\\"\\nend\\nend";
+  const source = "site \"Slots\"\npage \"Home\" at \"/\"\nslot \"body\"\nend\nend";
   assert.throws(()=>parseWebSource(source),/only be declared inside components/);
 });
