@@ -104,17 +104,17 @@ The parsers may be written in different languages, but they must implement the s
 - Define source-span and newline rules.
 
 ### Phase B: Python parser
-- Implement lexer/parser emitting AST v1.
-- Add schema and snapshot tests.
-- Temporarily retain old execution path only while migration tests exist.
+- **Prototype implemented:** `language/parser.py` emits canonical AST v1 for the current statement and expression subset.
+- Parser tests cover core statements, nested blocks, precedence, source spans and malformed syntax.
+- The legacy Python interpreter remains in place and is not yet an AST evaluator.
 
 ### Phase C: JavaScript parser
-- Implement the same productions and node names.
-- Compare canonical JSON fixtures.
-- Do not compare only final output.
+- **Prototype implemented:** `web/parser.mjs` emits the same canonical node kinds and fields.
+- CI compares Python and JavaScript AST JSON for representative programs, including nested blocks, Unicode text and expression precedence.
+- The finite fixture set is an initial parity check, not proof of complete grammar equivalence.
 
 ### Phase D: AST evaluators
-- Refactor Python evaluator to consume AST.
+- **Next implementation milestone:** refactor Python evaluator to consume AST.
 - Refactor JavaScript evaluator to consume AST.
 - Remove source-line re-parsing.
 - Share semantic and error conformance tests.
