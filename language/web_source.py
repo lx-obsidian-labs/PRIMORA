@@ -105,23 +105,23 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     m = re.fullmatch(rf'page\s+({_STRING})\s+at\s+({_ROUTE})', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: write page \"Home\" at \"/\".")
                     result.append({"kind": "Page", "title": _string(m.group(1), line_no), "route": _string(m.group(2), line_no), "children": block({"end"}, depth + 1, "page")})
-                elif word == "section" and context in {"page", "section", "component"}:
+                elif word == "section" and context in {"page", "section", "component", "slot_fill"}:
                     m = re.fullmatch(rf'section\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write section \"Hero\".")
                     result.append({"kind": "Section", "label": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "section")})
-                elif word == "container" and context in {"page", "section", "card", "component"}:
+                elif word == "container" and context in {"page", "section", "card", "component", "slot_fill"}:
                     m = re.fullmatch(r'container(?:\s+(narrow|standard|wide|full))?', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: use container, container wide, narrow, standard or full.")
                     result.append({"kind": "Container", "width": (m.group(1) or "standard").lower(), "children": block({"end"}, depth + 1, "container")})
-                elif word == "grid" and context in {"page", "section", "container", "component"}:
+                elif word == "grid" and context in {"page", "section", "container", "component", "slot_fill"}:
                     m = re.fullmatch(r'grid(?:\s+min\s+([0-9]+(?:\.[0-9]+)?(?:px|rem)))?', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: write grid or grid min 16rem.")
                     result.append({"kind": "Grid", "minItemWidth": m.group(1) or "16rem", "gap": "1.25rem", "children": block({"end"}, depth + 1, "grid")})
-                elif word == "card" and context in {"grid", "section", "container", "component"}:
+                elif word == "card" and context in {"grid", "section", "container", "component", "slot_fill"}:
                     m = re.fullmatch(rf'card\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write card \"Product name\".")
                     result.append({"kind": "Card", "title": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "card")})
-                elif word == "header" and context in {"page", "component"}:
+                elif word == "header" and context in {"page", "component", "slot_fill"}:
                     m = re.fullmatch(rf'header\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write header \"Brand name\".")
                     result.append({"kind": "Header", "brand": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "header")})
@@ -129,7 +129,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     m = re.fullmatch(rf'nav(?:\s+({_STRING}))?', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write nav or nav \"Main navigation\".")
                     result.append({"kind": "Navigation", "label": _string(m.group(1), line_no) if m.group(1) else "Main navigation", "children": block({"end"}, depth + 1, "nav")})
-                elif word == "footer" and context in {"page", "component"}:
+                elif word == "footer" and context in {"page", "component", "slot_fill"}:
                     if text.lower() != "footer": raise WebSourceError(f"Line {line_no}: write footer.")
                     result.append({"kind": "Footer", "children": block({"end"}, depth + 1, "footer")})
                 else:
@@ -138,6 +138,22 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     raise WebSourceError(f"Line {line_no}: this '{word}' block needs 'end'.")
                 index += 1
                 result[-1]["line"] = line_no
+                continue
+            if word == "slot" and context in {"component", "section", "container", "grid", "card"}:
+                m = re.fullmatch(rf'slot\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write slot \"content\".")
+                slot_name = _string(m.group(1), line_no)
+                if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", slot_name): raise WebSourceError(f"Line {line_no}: slot names must be simple identifiers.")
+                result.append({"kind": "ComponentSlot", "name": slot_name, "line": line_no})
+                continue
+            if word == "fill" and context == "component_use":
+                m = re.fullmatch(rf'fill\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write fill \"content\".")
+                fill_name = _string(m.group(1), line_no)
+                children = block({"end"}, depth + 1, "slot_fill")
+                if index >= len(lines) or lines[index][1].lower() != "end": raise WebSourceError(f"Line {line_no}: fill block needs 'end'.")
+                index += 1
+                result.append({"kind": "ComponentFill", "name": fill_name, "children": children, "line": line_no})
                 continue
             if word == "use" and context == "page":
                 m = re.match(rf'use\s+({_STRING})', text, re.I)
@@ -151,7 +167,12 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     if key in props: raise WebSourceError(f"Line {line_no}: duplicate component property {key!r}.")
                     props[key] = _string(prop.group(2), line_no)
                     pos += prop.end()
-                result.append({"kind": "ComponentUse", "name": name, "props": props, "line": line_no})
+                fills = []
+                if index < len(lines) and lines[index][1].lower().startswith("fill "):
+                    fills = block({"end"}, depth + 1, "component_use")
+                    if index >= len(lines) or lines[index][1].lower() != "end": raise WebSourceError(f"Line {line_no}: component use with fills needs 'end'.")
+                    index += 1
+                result.append({"kind": "ComponentUse", "name": name, "props": props, "children": fills, "line": line_no})
                 continue
             if word == "color" and context == "theme":
                 m = re.fullmatch(rf'color\s+({_IDENT})\s+({_STRING})', text, re.I)
@@ -231,6 +252,22 @@ def parse_web_source(source: str) -> dict[str, Any]:
                 valid = kind == "text" or (kind == "number" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?", value)) or (kind == "boolean" and value in {"true", "false"}) or (kind == "route" and value.startswith("/") and not value.startswith("//"))
                 if not valid: raise WebSourceError(f"Line {use['line']}: property {key!r} must be a valid {kind} value.")
                 if len(value) > 1000: raise WebSourceError(f"Line {use['line']}: component properties are limited to 1000 characters.")
+    def collect_slots(nodes: list[dict[str, Any]]) -> list[str]:
+        found = []
+        for node in nodes:
+            if node["kind"] == "ComponentSlot": found.append(node["name"])
+            found.extend(collect_slots(node.get("children", [])))
+        return found
+    for definition in components:
+        declared = collect_slots(definition["children"])
+        if len(declared) != len(set(declared)): raise WebSourceError(f"Component {definition['name']!r} declares duplicate slots.")
+    for page in pages:
+        for use in [n for n in page["children"] if n["kind"] == "ComponentUse"]:
+            declared = set(collect_slots(component_map[use["name"]]["children"]))
+            fills = [n["name"] for n in use.get("children", [])]
+            if len(fills) != len(set(fills)): raise WebSourceError(f"Line {use['line']}: duplicate slot fill.")
+            unknown = sorted(set(fills) - declared)
+            if unknown: raise WebSourceError(f"Line {use['line']}: component {use['name']!r} has no slot(s) {unknown}.")
     if len(themes) > 1: raise WebSourceError("A site may define only one theme block.")
     if not 1 <= len(pages) <= 100: raise WebSourceError("A site must define between 1 and 100 pages.")
     routes = [page["route"] for page in pages]
@@ -282,7 +319,12 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
                 if isinstance(value, dict): return {k: substitute(v) for k, v in value.items()}
                 return value
             if any(not isinstance(v, str) or len(v) > 1000 for v in props.values()): raise WebSourceError(f"Line {node['line']}: component properties must be text of at most 1000 characters.")
-            templates = [substitute(child) for child in definition["children"]]
+            fills = {fill["name"]: fill["children"] for fill in node.get("children", [])}
+            def inject(child: dict[str, Any]) -> list[dict[str, Any]]:
+                if child["kind"] == "ComponentSlot": return [substitute(item) for item in fills.get(child["name"], [])]
+                copied = {k: ([item for sub in v for item in inject(sub)] if k == "children" else substitute(v)) for k, v in child.items()}
+                return [copied]
+            templates = [item for child in definition["children"] for item in inject(child)]
             output.extend(expand(templates, depth + 1))
         for item in output:
             if item["kind"] in {"Link", "Button"} and item["to"].startswith("/") and item["to"] not in routes:
