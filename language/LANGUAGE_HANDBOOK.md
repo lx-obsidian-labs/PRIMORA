@@ -127,7 +127,7 @@ set price to 19.95
 set difference to 10 - 4
 ~~~
 
-NaN and infinities are not valid source literals. Integer range, decimal representation, rounding and overflow must be made portable across runtimes.
+NaN and infinities are not valid source literals. Canonical AST runtimes use IEEE-754 binary64; integer-valued numbers are restricted to the safe integer range ±9,007,199,254,740,991. Fractional operations follow binary64 rounding. See `NUMERIC_SEMANTICS_V1.md` for the exact division, remainder, display and repeat-count rules.
 
 ## 4. Statements
 
@@ -233,9 +233,9 @@ Natural comparison phrases in the current runtime include is at least, is at mos
 | * | Numeric multiplication |
 | / | Numeric division |
 | // | Floor division |
-| % | Remainder; AST runtime prototypes use JavaScript-style sign (same sign as dividend) |
+| % | Remainder with the sign of the dividend (JavaScript-style) |
 
-Mixed string-number addition is rejected. Division by zero is an error. Python and JavaScript have different numeric models. The AST evaluator prototypes reject non-finite results, use floor division for `//`, and use JavaScript-style remainder for `%`; integer precision and full display/rounding portability remain open specification work.
+Mixed string-number addition is rejected. Division by zero is an error. The canonical AST runtimes use the shared binary64 numeric contract in `NUMERIC_SEMANTICS_V1.md`. Non-finite values and unsafe integer-valued results are rejected; `//` uses floor division and `%` uses the dividend's sign. This is not decimal fixed-point arithmetic.
 
 ### Comparisons
 
