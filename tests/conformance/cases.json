@@ -1,0 +1,149 @@
+[
+  {
+    "name": "hello",
+    "source": "show \"Hello, world!\"",
+    "output": [
+      "Hello, world!"
+    ]
+  },
+  {
+    "name": "input and concatenation",
+    "source": "ask \"Name?\" and save as name\nshow \"Hi, \" + name",
+    "inputs": [
+      "Mira"
+    ],
+    "output": [
+      "Hi, Mira"
+    ],
+    "variables": {
+      "name": "Mira"
+    }
+  },
+  {
+    "name": "number precedence",
+    "source": "show 2 + 3 * 4",
+    "output": [
+      "14"
+    ]
+  },
+  {
+    "name": "parentheses",
+    "source": "show (2 + 3) * 4",
+    "output": [
+      "20"
+    ]
+  },
+  {
+    "name": "decimal",
+    "source": "set result to 5.5 + 1.25\nshow result",
+    "output": [
+      "6.75"
+    ],
+    "variables": {
+      "result": 6.75
+    }
+  },
+  {
+    "name": "natural comparison true",
+    "source": "if 10 is at least 10\n show \"yes\"\nelse\n show \"no\"\nend",
+    "output": [
+      "yes"
+    ]
+  },
+  {
+    "name": "natural comparison false",
+    "source": "if 10 is less than 5\n show \"yes\"\nelse\n show \"no\"\nend",
+    "output": [
+      "no"
+    ]
+  },
+  {
+    "name": "boolean operators",
+    "source": "if true and not false\n show \"yes\"\nend",
+    "output": [
+      "yes"
+    ]
+  },
+  {
+    "name": "short circuit and",
+    "source": "if false and missing\n show \"bad\"\nelse\n show \"safe\"\nend",
+    "output": [
+      "safe"
+    ]
+  },
+  {
+    "name": "short circuit or",
+    "source": "if true or missing\n show \"safe\"\nend",
+    "output": [
+      "safe"
+    ]
+  },
+  {
+    "name": "repeat and update",
+    "source": "set total to 0\nrepeat 5 times\n set total to total + 2\nend\nshow total",
+    "output": [
+      "10"
+    ],
+    "variables": {
+      "total": 10
+    }
+  },
+  {
+    "name": "nested blocks",
+    "source": "set n to 2\nrepeat 3 times\n if n is greater than 1\n  show \"ok\"\n end\nend",
+    "output": [
+      "ok",
+      "ok",
+      "ok"
+    ]
+  },
+  {
+    "name": "string with keywords",
+    "source": "show \"if else repeat true is at least\"",
+    "output": [
+      "if else repeat true is at least"
+    ]
+  },
+  {
+    "name": "single quoted string",
+    "source": "show 'hello'",
+    "output": [
+      "hello"
+    ]
+  },
+  {
+    "name": "comments and blank lines",
+    "source": "# comment\n\nshow \"visible\" # inline comments are not supported",
+    "error": true
+  },
+  {
+    "name": "unknown variable",
+    "source": "show missing",
+    "error": true
+  },
+  {
+    "name": "division by zero",
+    "source": "show 10 / 0",
+    "error": true
+  },
+  {
+    "name": "incompatible addition",
+    "source": "show \"age: \" + 4",
+    "error": true
+  },
+  {
+    "name": "malformed closing block",
+    "source": "end\nshow \"x\"",
+    "error": true
+  },
+  {
+    "name": "function call forbidden",
+    "source": "show __import__(\"os\")",
+    "error": true
+  },
+  {
+    "name": "attribute access forbidden",
+    "source": "show value.__class__",
+    "error": true
+  }
+]
