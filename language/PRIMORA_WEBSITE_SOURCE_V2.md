@@ -45,9 +45,12 @@ pri build-web examples/shoe-store/sole-district.pri --out dist
 - `theme "streetwear|minimal|studio"` — selects a built-in design-token preset.
 - `color token "#RRGGBB"` — overrides a colour token inside a theme.
 - `page "Title" at "/route"` — declares a page and its route.
+- `component "Name" (property_a, property_b)` — defines a reusable, parameterized block at site scope.
+- `use "Name" property_a "value" property_b "value"` — inserts a component instance into a page. Every declared property must be supplied exactly once.
 - `description "Summary"` — sets the page's search-result description (optional; first text block remains the fallback).
 - `canonical "https://example.com/route"` — sets an absolute canonical URL (optional).
-- `header "Brand"`, `nav ["Accessible label"]`, `footer` — site chrome.
+- `header "Brand"`, `nav ["Accessible label"]`, `footer` — site chrome. Components can contain these blocks, sections, containers, grids, cards, text, headings, images and links.
+- Component string values can interpolate declared properties using `{{property_name}}`. Property values are quoted strings; the compiler validates signatures and expands components before IR validation.
 - `section "Label"`, `container [narrow|standard|wide|full]`, `grid [min 16rem]`, `card "Title"` — layout and grouping.
 - `heading 1..6 "Text"`, `text "Text"`, `link "Label" to "/route"`, `button "Label" to "/route" [primary|secondary|text]`.
 - `image asset_id alt "Description"` — references a logical image asset ID.
@@ -83,8 +86,18 @@ Nested nodes use explicit `kind` fields and child arrays. Source line metadata i
 
 ## 5. Deliberate limitations in this first slice
 
-This is not yet the complete website language. It does not implement variables, reusable user-defined components, product databases, shopping cart, checkout, payment processing, server-side forms, CMS, animation timelines, arbitrary CSS/HTML/JavaScript, or the visual drag-and-drop editor. Product content and prices in the example are demonstration copy. Image references require an asset manifest at build time.
+This is not yet the complete website language. Reusable components are currently static templates with required string properties; nested component invocation, typed properties, defaults, slots/children, component imports and shared component libraries are not implemented. It also does not implement product databases, shopping cart, checkout, payment processing, server-side forms, CMS, animation timelines, arbitrary CSS/HTML/JavaScript, or the visual drag-and-drop editor. Product content and prices in the example are demonstration copy. Image references require an asset manifest at build time.
 
-## 6. Conformance gate
+## 6. Component model and current constraints
 
-A release must run Python unit tests, JavaScript parser tests, shared source fixtures, Web IR validation, renderer tests, and CLI smoke tests. Do not declare Python/JavaScript parity complete based on a single happy-path example; expand the shared corpus with malformed nesting, unsafe routes, escaped strings, unknown statements, duplicate routes, invalid theme tokens, and maximum-depth cases.
+- Component definitions are declared directly inside `site` and are not rendered as pages.
+- Component instances are currently allowed at the top level of a page body.
+- Names are unique per site; parameters are unique identifiers, with a maximum of 20 per component.
+- Every invocation must supply the exact declared property set; missing, extra and duplicate properties are rejected.
+- Interpolation uses `{{property_name}}` in string values. A reference to an undeclared property fails during lowering.
+- Values are strings up to 1,000 characters. They remain subject to normal Web IR validation and HTML escaping at render time.
+- Component expansion is capped at 16 levels. Component-to-component nesting is not yet exposed by the grammar.
+
+## 7. Conformance gate
+
+A release must run Python unit tests, JavaScript parser tests, shared source fixtures (including component declarations and instances), Web IR validation, renderer tests, and CLI smoke tests. Do not declare Python/JavaScript parity complete based on a single happy-path example; expand the shared corpus with malformed nesting, unsafe routes, escaped strings, unknown statements, duplicate routes, invalid theme tokens, and maximum-depth cases.
