@@ -29,3 +29,11 @@ test("path traversal links are rejected", () => {
   const doc = clone(fixture); doc.site.pages[0].blocks.push({ kind: "Link", label: "Bad", to: "/../../secret" });
   assert.throws(() => validateWebIR(doc), /path traversal/);
 });
+test("CSS declaration injection is rejected", () => {
+  const doc = clone(fixture); doc.site.pages[0].blocks.push({ kind: "Stack", direction: "vertical", gap: "1rem;color:red", children: [] });
+  assert.throws(() => validateWebIR(doc), /numeric CSS length/);
+});
+test("unsafe theme CSS values are rejected", () => {
+  const doc = clone(fixture); doc.site.theme.colors.primary = "red;background:url(https://evil.example)";
+  assert.throws(() => validateWebIR(doc), /hex colour or CSS colour name/);
+});
