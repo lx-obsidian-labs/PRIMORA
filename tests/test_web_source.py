@@ -71,3 +71,25 @@ class WebSourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    
+    def test_rejects_duplicate_routes(self):
+        source = 'site "Broken"\n page "Home" at "/"\n end\n page "Again" at "/"\n end\nend'
+        with self.assertRaisesRegex(WebSourceError, "routes must be unique"):
+            parse_web_source(source)
+
+    def test_rejects_unsafe_route_segments(self):
+        source = 'site "Broken"\n page "Home" at "/../admin"\n end\nend'
+        with self.assertRaisesRegex(WebSourceError, "URL-safe"):
+            parse_web_source(source)
+
+    def test_rejects_dangling_internal_links(self):
+        source = 'site "Broken"\n page "Home" at "/"\n button "Go" to "/missing"\n end\nend'
+        with self.assertRaisesRegex(WebSourceError, "does not match a page route"):
+            parse_web_source(source)
+
+    def test_rejects_unknown_and_malformed_theme_tokens(self):
+        for token, color in [("neon", "#FFFFFF"), ("primary", "red"), ("primary", "#FFF")]:
+            source = f'site "Broken"\n theme "minimal"\n color {token} "{color}"\n end\n page "Home" at "/"\n end\nend'
+            with self.subTest(token=token, color=color), self.assertRaises(WebSourceError):
+                parse_web_source(source)
