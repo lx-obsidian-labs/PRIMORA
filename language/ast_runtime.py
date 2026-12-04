@@ -131,7 +131,9 @@ def _validate_expression(node: Any, state: dict[str, int], depth: int) -> None:
     _validate_span(node)
     if kind == "Literal":
         value = node["value"]
-        if isinstance(value, bool) or isinstance(value, (int, float)):
+        if isinstance(value, bool):
+            pass
+        elif isinstance(value, (int, float)):
             _portable_number(value, node)
         elif not isinstance(value, str):
             _fail("AST literal must be text, a boolean or a finite number.", node)
