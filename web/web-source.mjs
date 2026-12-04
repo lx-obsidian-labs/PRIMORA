@@ -66,7 +66,7 @@ export function parseWebSource(source) {
         n={kind:"PageDescription",text:str(m[1],line),line};
       } else if(word==="canonical" && context==="page") {
         m=match(text,`^canonical\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write canonical "https://example.com/page".`);
-        const url=str(m[1],line); if(!/^https?:\\/\\/[^/\\s]+(?:\\/[^\\s]*)?$/i.test(url)) throw new WebSourceError(`Line ${line}: canonical must be an absolute HTTP(S) URL.`);
+        const url=str(m[1],line); if(!/^https?:\/\/[^/\s]+(?:\/[^\s]*)?$/i.test(url)) throw new WebSourceError(`Line ${line}: canonical must be an absolute HTTP(S) URL.`);
         n={kind:"PageCanonical",url,line};
       } else if(word==="heading" && !["root","site","theme","header","nav","footer"].includes(context)) {
         m=match(text,`^heading\\s+([1-6])\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write heading 1 "Welcome".`);
