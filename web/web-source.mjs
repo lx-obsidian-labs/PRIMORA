@@ -57,7 +57,10 @@ export function parseWebSource(source) {
         n={kind:"Footer",children:parseBlock("footer",depth+1)};
       } else if(word==="color" && context==="theme") {
         m=match(text,`^color\\s+([A-Za-z][A-Za-z0-9]*)\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write color primary "#D6FF3F".`);
-        n={kind:"Color",name:m[1],value:str(m[2],line),line};
+        const token=m[1], value=str(m[2],line);
+        if(!["primary","background","surface","text","muted","border"].includes(token)) throw new WebSourceError(`Line ${line}: unknown color token '${token}'.`);
+        if(!/^#[0-9a-f]{6}$/i.test(value)) throw new WebSourceError(`Line ${line}: color values must use #RRGGBB format.`);
+        n={kind:"Color",name:token,value,line};
       } else if(word==="heading" && !["root","site","theme","header","nav","footer"].includes(context)) {
         m=match(text,`^heading\\s+([1-6])\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write heading 1 "Welcome".`);
         n={kind:"Heading",level:Number(m[1]),text:str(m[2],line),line};
@@ -88,6 +91,11 @@ export function parseWebSource(source) {
   const site=root[0], pages=site.children.filter(x=>x.kind==="Page"), themes=site.children.filter(x=>x.kind==="Theme");
   if(themes.length>1) throw new WebSourceError("A site may define only one theme block.");
   if(pages.length<1 || pages.length>100) throw new WebSourceError("A site must define between 1 and 100 pages.");
+  const routes=pages.map(p=>p.route);
+  for(const page of pages) if(page.route!=="/" && !/^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(page.route)) throw new WebSourceError(`Line ${page.line}: route must use lowercase URL-safe path segments, e.g. /about-us.`);
+  if(new Set(routes).size!==routes.length) throw new WebSourceError("Page routes must be unique.");
+  function validateTargets(nodes){for(const node of nodes){if(["Link","Button"].includes(node.kind) && !routes.includes(node.to)) throw new WebSourceError(`Line ${node.line}: link target '${node.to}' does not match a page route.`);validateTargets(node.children||[]);}}
+  for(const page of pages) validateTargets(page.children);
   return {kind:"WebsiteProgram",version:"2",body:site};
 }
 export function websiteAstToIR(ast) {
