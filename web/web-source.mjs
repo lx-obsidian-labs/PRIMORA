@@ -128,6 +128,7 @@ export function websiteAstToIR(ast) {
   const site=ast.body, themes=site.children.filter(x=>x.kind==="Theme"), pages=site.children.filter(x=>x.kind==="Page");
   const theme=themes[0]?.tokens || presets.minimal;
   const components=new Map(site.children.filter(x=>x.kind==="ComponentDefinition").map(x=>[x.name,x]));
+  const routes=new Set(pages.map(x=>x.route));
   function expand(nodes,depth=0){
     if(depth>16) throw new WebSourceError("Component expansion exceeds 16 levels.");
     const output=[];
@@ -144,6 +145,7 @@ export function websiteAstToIR(ast) {
       }
       output.push(...expand(definition.children.map(substitute),depth+1));
     }
+    for(const item of output) if(["Link","Button"].includes(item.kind) && item.to.startsWith("/") && !routes.has(item.to)) throw new WebSourceError("Line "+(item.line||1)+": component-expanded link target "+item.to+" does not match a page route.");
     return output;
   }
   function clean(n){const out={};for(const [k,v] of Object.entries(n)){if(["line","preset","tokens"].includes(k))continue;if(k==="children")out.children=v.filter(c=>c.kind!=="Color").map(clean);else out[k]=v;}return out;}
