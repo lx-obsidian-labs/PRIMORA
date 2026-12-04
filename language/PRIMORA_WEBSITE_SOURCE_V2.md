@@ -46,7 +46,7 @@ pri build-web examples/shoe-store/sole-district.pri --out dist
 - `color token "#RRGGBB"` — overrides a colour token inside a theme.
 - `page "Title" at "/route"` — declares a page and its route.
 - `component "Name" (property_a, property_b)` — defines a reusable, parameterized block at site scope. Properties default to `text`; explicit types are `text`, `number`, `boolean` and `route`, e.g. `(title: text, price: number, featured: boolean, target: route)`.
-- `use "Name" property_a "value"` — inserts a component instance into a page. Add `fill "slot_name"` blocks to supply custom content; close the component use with `end`.
+- `use "Name" property_a "value"` — inserts a component instance wherever website content is allowed, including inside another component. Add `fill "slot_name"` blocks to supply custom content; close the component use with `end`. A parent component can interpolate its own properties into a nested component invocation.
 - `description "Summary"` — sets the page's search-result description (optional; first text block remains the fallback).
 - `canonical "https://example.com/route"` — sets an absolute canonical URL (optional).
 - `header "Brand"`, `nav ["Accessible label"]`, `footer` — site chrome. Components can contain these blocks, sections, containers, grids, cards, text, headings, images and links.
@@ -87,12 +87,12 @@ Nested nodes use explicit `kind` fields and child arrays. Source line metadata i
 
 ## 5. Deliberate limitations in this first slice
 
-This is not yet the complete website language. Reusable components are currently static templates with required typed properties; nested component invocation, defaults, component imports and shared component libraries are not implemented. It also does not implement product databases, shopping cart, checkout, payment processing, server-side forms, CMS, animation timelines, arbitrary CSS/HTML/JavaScript, or the visual drag-and-drop editor. Product content and prices in the example are demonstration copy. Image references require an asset manifest at build time.
+This is not yet the complete website language. Reusable components are currently static templates with required typed properties; defaults, component imports and shared component libraries are not implemented. Nested components are expanded recursively with a 16-level expansion limit and runtime cycle guard. It also does not implement product databases, shopping cart, checkout, payment processing, server-side forms, CMS, animation timelines, arbitrary CSS/HTML/JavaScript, or the visual drag-and-drop editor. Product content and prices in the example are demonstration copy. Image references require an asset manifest at build time.
 
 ## 6. Component model and current constraints
 
 - Component definitions are declared directly inside `site` and are not rendered as pages.
-- Component instances are currently allowed at the top level of a page body.
+- Component instances are allowed in page content and supported component-content containers, including inside component templates.
 - Names are unique per site; parameters are unique identifiers, with a maximum of 20 per component.
 - Every invocation must supply the exact declared property set; missing, extra and duplicate properties are rejected.
 - Interpolation uses `{{property_name}}` in string values. A reference to an undeclared property fails during lowering.
