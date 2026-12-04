@@ -106,7 +106,7 @@ The parsers may be written in different languages, but they must implement the s
 ### Phase B: Python parser
 - **Prototype implemented:** `language/parser.py` emits canonical AST v1 for the current statement and expression subset.
 - Parser tests cover core statements, nested blocks, precedence, source spans and malformed syntax.
-- The legacy Python interpreter remains in place and is not yet an AST evaluator.
+- The legacy Python interpreter remains in place for compatibility; the new AST evaluator is in `language/ast_runtime.py`.
 
 ### Phase C: JavaScript parser
 - **Prototype implemented:** `web/parser.mjs` emits the same canonical node kinds and fields.
@@ -114,12 +114,13 @@ The parsers may be written in different languages, but they must implement the s
 - The finite fixture set is an initial parity check, not proof of complete grammar equivalence.
 
 ### Phase D: AST evaluators
-- **Next implementation milestone:** refactor Python evaluator to consume AST.
-- Refactor JavaScript evaluator to consume AST.
-- Remove source-line re-parsing.
-- Share semantic and error conformance tests.
+- **Prototype implemented:** `language/ast_runtime.py` and `web/ast-runtime.mjs` execute canonical AST v1 directly; neither reparses source.
+- Both AST runtimes run the shared conformance corpus in CI, including input, nested blocks, errors, and edge-case tests.
+- The existing Python interpreter and browser `web/engine.mjs` remain as legacy source-based paths. Studio integration and retirement are not complete.
+- Numeric representation and all diagnostic details still need a stricter cross-runtime specification.
 
-### Phase E: Retirement
+### Phase E: Integration and retirement
+- Integrate the AST parser/evaluator into the browser Studio and Python public entry points.
 - Run the same corpus against both parsers and evaluators.
 - Add generated and fuzzed inputs.
 - Retire legacy parsers only after parity is demonstrated.
