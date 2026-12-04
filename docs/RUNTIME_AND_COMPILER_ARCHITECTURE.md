@@ -116,7 +116,8 @@ The parsers may be written in different languages, but they must implement the s
 ### Phase D: AST evaluators
 - **Prototype implemented:** `language/ast_runtime.py` and `web/ast-runtime.mjs` execute canonical AST v1 directly; neither reparses source.
 - Both AST runtimes run the shared conformance corpus in CI, including input, nested blocks, errors, and edge-case tests.
-- The existing Python interpreter and browser `web/engine.mjs` remain as legacy source-based paths. Studio integration and retirement are not complete.
+- **Studio integration implemented:** `web/app.mjs` now calls `parse()` and passes the AST to `web/ast-runtime.mjs`; `web/engine.mjs` remains as a legacy reference path for migration comparison.
+- The Python legacy interpreter remains available; the new AST evaluator is independently tested.
 - Numeric representation and all diagnostic details still need a stricter cross-runtime specification.
 
 ### Phase E: Integration and retirement
