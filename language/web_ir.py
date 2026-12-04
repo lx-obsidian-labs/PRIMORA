@@ -106,14 +106,14 @@ def _validate_block(block: Any, path: str, depth: int, state: dict[str, int]) ->
             if dimension in block and (type(block[dimension]) is not int or not 1 <= block[dimension] <= 10000):
                 _fail(path + "." + dimension, "must be an integer from 1 to 10000")
     elif kind == "Grid":
-        if not re.fullmatch(r"[0-9]+(?:\\.[0-9]+)?(px|rem)", block["minItemWidth"]):
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?(px|rem)", block["minItemWidth"]):
             _fail(path + ".minItemWidth", "use a positive CSS length in px or rem")
     elif kind == "Stack":
         if block["direction"] not in {"vertical", "horizontal"}:
             _fail(path + ".direction", "must be vertical or horizontal")
-        if "gap" in block and not re.fullmatch(r"[0-9]+(?:\\.[0-9]+)?(?:px|rem|em)", block["gap"]):
+        if "gap" in block and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em)", block["gap"]):
             _fail(path + ".gap", "use a numeric CSS length with px, rem or em")
-    if kind == "Grid" and "gap" in block and not re.fullmatch(r"[0-9]+(?:\\.[0-9]+)?(?:px|rem|em)", block["gap"]):
+    if kind == "Grid" and "gap" in block and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em)", block["gap"]):
         _fail(path + ".gap", "use a numeric CSS length with px, rem or em")
     elif kind == "Container" and block.get("width", "standard") not in {"narrow", "standard", "wide", "full"}:
         _fail(path + ".width", "unsupported container width")
@@ -153,9 +153,9 @@ def validate_web_ir(document: Any) -> dict[str, Any]:
             _text(value, f"$.site.theme.{group}.{key}", 1, 200)
             if group == "colors" and not re.fullmatch(r"(?:#[0-9A-Fa-f]{3,8}|[A-Za-z]{1,30})", value):
                 _fail(f"$.site.theme.{group}.{key}", "use a hex colour or CSS colour name")
-            if group == "fonts" and not re.fullmatch(r"[A-Za-z0-9 ,_'\\"-]{1,200}", value):
+            if group == "fonts" and not re.fullmatch(r"""[A-Za-z0-9 ,_'"-]{1,200}""", value):
                 _fail(f"$.site.theme.{group}.{key}", "font stack contains unsupported characters")
-            if group in {"spacing", "radius"} and not re.fullmatch(r"[0-9]+(?:\\.[0-9]+)?(?:px|rem|em|%)", value):
+            if group in {"spacing", "radius"} and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em|%)", value):
                 _fail(f"$.site.theme.{group}.{key}", "use a numeric CSS length with px, rem, em or %")
             if any(char in value for char in ";{}<>"):
                 _fail(f"$.site.theme.{group}.{key}", "unsafe token characters")
