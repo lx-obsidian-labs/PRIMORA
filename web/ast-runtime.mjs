@@ -1,7 +1,19 @@
-// AST-driven PRIMORA v1 evaluator. It accepts AST data, never source text.
+// AST-driven PRIMORA v1 evaluator.
 export class PrimoraRuntimeError extends Error {}
 
+const MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
 const isNumber = value => typeof value === "number" && Number.isFinite(value);
+function portableNumber(value, node) {
+  if (!isNumber(value)) fail("This operation needs a number.", node);
+  if (Number.isInteger(value) && !Number.isSafeInteger(value))
+    fail("Integer values must be within the safe range -9007199254740991 to 9007199254740991.", node);
+  return value;
+}
+function display(value) {
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") return Object.is(value, -0) ? "0" : String(value);
+  return String(value);
+}
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const BINARY = new Set(["+", "-", "*", "/", "//", "%", "==", "!=", ">", ">=", "<", "<=", "and", "or"]);
 const STATEMENT_FIELDS = {
@@ -41,7 +53,8 @@ function validateExpression(node, state, depth) {
   if (!fields || !exactFields(node, fields)) fail("Expression node has an unknown kind or invalid fields.", node);
   validateSpan(node);
   if (kind === "Literal") {
-    if (!(typeof node.value === "string" || typeof node.value === "boolean" || isNumber(node.value)))
+    if (typeof node.value === "number") portableNumber(node.value, node);
+    else if (!(typeof node.value === "string" || typeof node.value === "boolean"))
       fail("AST literal must be text, a boolean or a finite number.", node);
     if (typeof node.value === "string" && node.value.length > 50000) fail("AST text literal exceeds 50,000 characters.", node);
   } else if (kind === "Identifier") {
@@ -95,7 +108,7 @@ function truth(value, node) {
   fail("This value has no PRIMORA truth value.", node);
 }
 function evaluate(expr, variables) {
-  if (expr.kind === "Literal") return expr.value;
+  if (expr.kind === "Literal") return typeof expr.value === "number" ? portableNumber(expr.value, expr) : expr.value;
   if (expr.kind === "Identifier") {
     if (!Object.hasOwn(variables, expr.name)) fail("I don't know the value '" + expr.name + "'. Set it before using it.", expr);
     return variables[expr.name];
@@ -103,12 +116,10 @@ function evaluate(expr, variables) {
   if (expr.kind === "UnaryExpression") {
     const value = evaluate(expr.operand, variables);
     if (expr.operator === "not") return !truth(value, expr);
-    if (!isNumber(value)) fail("This operation needs a number.", expr);
-    return expr.operator === "+" ? value : -value;
+    const number = portableNumber(value, expr);
+    return portableNumber(expr.operator === "+" ? number : -number, expr);
   }
-  const left = evaluate(expr.left, variables);
-  const right = evaluate(expr.right, variables);
-  const op = expr.operator;
+  const left = evaluate(expr.left, variables), right = evaluate(expr.right, variables), op = expr.operator;
   if (op === "and") return truth(left, expr) && truth(right, expr);
   if (op === "or") return truth(left, expr) || truth(right, expr);
   if (op === "==" || op === "!=") {
@@ -120,23 +131,14 @@ function evaluate(expr, variables) {
       fail("Compare two numbers or two pieces of text.", expr);
     return op === "<" ? left < right : op === ">" ? left > right : op === "<=" ? left <= right : left >= right;
   }
-  if (op === "+") {
-    if (typeof left === "string" && typeof right === "string") return left + right;
-    if (isNumber(left) && isNumber(right)) {
-      const result = left + right;
-      if (!Number.isFinite(result)) fail("The calculation is outside the supported finite-number range.", expr);
-      return result;
-    }
-    fail("Use + with two numbers or two pieces of text.", expr);
-  }
-  if (!isNumber(left) || !isNumber(right)) fail("Math operations need two numbers.", expr);
-  if (["/", "//", "%"].includes(op) && right === 0) fail("You cannot divide by zero.", expr);
-  const result = op === "-" ? left - right : op === "*" ? left * right :
-    op === "/" ? left / right : op === "//" ? Math.floor(left / right) : left % right;
-  if (!Number.isFinite(result)) fail("The calculation is outside the supported finite-number range.", expr);
-  return result;
+  if (op === "+" && typeof left === "string" && typeof right === "string") return left + right;
+  if (!["+", "-", "*", "/", "//", "%"].includes(op)) fail("Unsupported operator '" + op + "'.", expr);
+  const a = portableNumber(left, expr), b = portableNumber(right, expr);
+  if (["/", "//", "%"].includes(op) && b === 0) fail("You cannot divide by zero.", expr);
+  const result = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b :
+    op === "/" ? a / b : op === "//" ? Math.floor(a / b) : a % b;
+  return portableNumber(result, expr);
 }
-
 
 export function execute(program, inputs = [], options = {}) {
   validateProgram(program);
@@ -157,11 +159,10 @@ export function execute(program, inputs = [], options = {}) {
     for (const statement of nodes) {
       tick(statement);
       switch (statement.kind) {
-        case "Show": {
+        case "Show":
           if (output.length >= outputLimit) fail("Output limit reached (" + outputLimit + " lines).", statement);
-          output.push(String(evaluate(statement.value, variables)));
+          output.push(display(evaluate(statement.value, variables)));
           break;
-        }
         case "Ask": {
           let answer;
           try { answer = inputFn(statement.prompt); }
@@ -171,11 +172,9 @@ export function execute(program, inputs = [], options = {}) {
           break;
         }
         case "Set": variables[statement.target] = evaluate(statement.value, variables); break;
-        case "If":
-          run(truth(evaluate(statement.condition, variables), statement) ? statement.then : statement.else, depth + 1);
-          break;
+        case "If": run(truth(evaluate(statement.condition, variables), statement) ? statement.then : statement.else, depth + 1); break;
         case "Repeat": {
-          const count = evaluate(statement.count, variables);
+          const count = portableNumber(evaluate(statement.count, variables), statement);
           if (!Number.isInteger(count) || count < 0 || count > repeatLimit)
             fail("repeat needs a whole number from 0 to " + repeatLimit + ".", statement);
           for (let i = 0; i < count; i++) run(statement.body, depth + 1);
