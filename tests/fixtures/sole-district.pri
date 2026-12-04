@@ -4,15 +4,25 @@ site "SOLE DISTRICT"
         color primary "#D6FF3F"
     end
 
-    page "Home" at "/"
-        description "Discover SOLE DISTRICT footwear, everyday comfort and street-ready style."
-        header "SOLE DISTRICT"
+    component "StoreHeader" (brand, home_route, shop_route, contact_route)
+        header "{{brand}}"
             nav "Main navigation"
-                link "Home" to "/"
-                link "Shop" to "/shop"
-                link "Contact" to "/contact"
+                link "Home" to "{{home_route}}"
+                link "Shop" to "{{shop_route}}"
+                link "Contact" to "{{contact_route}}"
             end
         end
+    end
+
+    component "StoreFooter" (brand, tagline, contact_route)
+        footer
+            text "{{brand}} - {{tagline}}"
+            link "Contact us" to "{{contact_route}}"
+        end
+    end
+    page "Home" at "/"
+        description "Discover SOLE DISTRICT footwear: everyday comfort, clean streetwear silhouettes and versatile styles."
+        use "StoreHeader" brand "SOLE DISTRICT" home_route "/" shop_route "/shop" contact_route "/contact"
 
         section "Hero"
             container wide
@@ -37,20 +47,12 @@ site "SOLE DISTRICT"
             end
         end
 
-        footer
-            text "SOLE DISTRICT - Find your pace. © 2026."
-            link "Contact us" to "/contact"
-        end
+        use "StoreFooter" brand "SOLE DISTRICT" tagline "Find your pace. © 2026." contact_route "/contact"
     end
 
     page "Shop" at "/shop"
-        header "SOLE DISTRICT"
-            nav
-                link "Home" to "/"
-                link "Shop" to "/shop"
-                link "Contact" to "/contact"
-            end
-        end
+        description "Explore the SOLE DISTRICT shoe collection and enquire about sizes, colours and availability."
+        use "StoreHeader" brand "SOLE DISTRICT" home_route "/" shop_route "/shop" contact_route "/contact"
         section "The collection"
             container wide
                 heading 1 "STEP INTO YOUR STYLE."
@@ -74,20 +76,12 @@ site "SOLE DISTRICT"
                 end
             end
         end
-        footer
-            text "Prices shown are sample content. Confirm actual inventory and prices."
-            link "Back home" to "/"
-        end
+        use "StoreFooter" brand "SOLE DISTRICT" tagline "Sample prices only. Confirm actual inventory and prices." contact_route "/"
     end
 
     page "Contact" at "/contact"
-        header "SOLE DISTRICT"
-            nav
-                link "Home" to "/"
-                link "Shop" to "/shop"
-                link "Contact" to "/contact"
-            end
-        end
+        description "Contact SOLE DISTRICT for help with shoe sizes, colours, stock and delivery enquiries."
+        use "StoreHeader" brand "SOLE DISTRICT" home_route "/" shop_route "/shop" contact_route "/contact"
         section "Contact the store"
             container narrow
                 heading 1 "LET'S TALK SHOES."
@@ -95,9 +89,6 @@ site "SOLE DISTRICT"
                 button "Email the store" to "mailto:hello@example.com"
             end
         end
-        footer
-            text "SOLE DISTRICT - Find your pace."
-            link "Browse shoes" to "/shop"
-        end
+        use "StoreFooter" brand "SOLE DISTRICT" tagline "Find your pace." contact_route "/shop"
     end
 end
