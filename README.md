@@ -1,24 +1,60 @@
-PRIMORA
+# PRIMORA
 
 PRIMORA is an LX Obsidian Labs research initiative exploring whether prime-number relationships can provide a rigorous framework for representing information, organising computational operations, coordinating execution and generating spatial structures.
 
-PRIMORA is also being developed as a beginner-first programming language. Its native source extension is .pri.
+PRIMORA is also being developed as a beginner-first programming language. Its native source extension is .pri. The language is intended to be formally specified, portable across runtimes and accessible through both text and visual authoring.
 
-TRY IT IN YOUR BROWSER
-Open web/index.html or read web/README.md. The first playground edits and runs a limited language subset locally in the browser, supports starter examples and opens/saves .pri files. It has no server-side code execution.
+## Try the browser prototype
 
-CURRENT STATUS
-PRIMORA is in the research and early language-prototype phase. No compiler architecture, final language semantics or performance claims are frozen. Research separates established mathematics, hypotheses, engineering proposals, observations, rejected claims and formally verified results.
+Open [web/index.html](web/index.html) or read [web/README.md](web/README.md). The current playground edits and runs a limited language subset locally in the browser, supports starter examples and opens/saves .pri files. It has no server-side code execution.
 
-LANGUAGE AND RESEARCH
-- language/BEGINNER_LANGUAGE_SPEC.md
-- language/interpreter.py
-- language/NATIVE_EXPRESSION_ENGINE.md
-- language/LEARNING_AND_USABILITY_TESTS.md
-- security/SECURITY_MODEL.md
-- research/RESEARCH_INTEGRITY_PROTOCOL.md
-- research/VALIDATION_PLAN.md
+## Current status
 
-Run Python tests from repository root: python -m unittest discover -s tests -v
+PRIMORA remains in the research and early language-prototype phase. The repository now contains a beginner language specification, a shared execution conformance corpus, a formal grammar/AST target contract and contributor architecture documentation.
 
-The browser runtime is a separate implementation and is not yet covered by a shared conformance suite. Do not assume the engines are identical. The web playground is a learning prototype, not a hostile-code sandbox. Do not run untrusted programs or place secrets in source code.
+Important implementation distinction:
+- Python and JavaScript runtimes are separate source parsers/evaluators.
+- Both are tested against a shared finite execution corpus.
+- The canonical AST contract is specified, but both runtimes have not yet been refactored to parse and execute that AST.
+- The browser playground is not a hostile-code sandbox.
+- The visual node editor and hosted distributed execution platform are planned architecture, not deployed services.
+- No final compiler architecture, security guarantee, mathematical novelty or performance advantage is claimed.
+
+Research separates established mathematics, hypotheses, engineering proposals, observations, rejected claims and formally verified results. Prime-based mechanisms must be compared with conventional baselines before they are adopted.
+
+## Documentation
+
+Start with the [engineering documentation index](docs/README.md).
+
+Core documents:
+- [Language handbook](language/LANGUAGE_HANDBOOK.md)
+- [Beginner language specification](language/BEGINNER_LANGUAGE_SPEC.md)
+- [Formal grammar and AST v1](language/PRIMORA_GRAMMAR_AND_AST_V1.md)
+- [AST JSON Schema](language/ast-v1.schema.json)
+- [Current shared grammar and semantics](language/SHARED_GRAMMAR_AND_SEMANTICS.md)
+- [Runtime and compiler architecture](docs/RUNTIME_AND_COMPILER_ARCHITECTURE.md)
+- [Visual editor contract](docs/VISUAL_EDITOR_CONTRACT.md)
+- [Platform architecture: jobs, tickets, load balancing, indexing and caching](docs/PLATFORM_ARCHITECTURE.md)
+- [Contribution guide and roadmap](docs/CONTRIBUTING_AND_ROADMAP.md)
+- [Security model](security/SECURITY_MODEL.md)
+- [Research integrity protocol](research/RESEARCH_INTEGRITY_PROTOCOL.md)
+
+## Development
+
+Run Python tests from the repository root:
+
+~~~bash
+python -m unittest discover -s tests -v
+~~~
+
+Run browser-engine conformance tests with Node.js:
+
+~~~bash
+node --test tests/browser_conformance.test.mjs
+~~~
+
+The CI workflow runs Python tests, JavaScript syntax checks, shared browser conformance tests and the mathematical baseline experiment.
+
+## Safety notice
+
+The web playground is a learning prototype, not a hostile-code sandbox. Do not run untrusted programs or place secrets in source code. Language-level parsing restrictions and finite test results are not substitutes for process isolation, capability enforcement and independent security review.
