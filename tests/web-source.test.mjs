@@ -28,12 +28,12 @@ test("JavaScript parser rejects dangling links and invalid theme tokens", () => 
 });
 
 test("page metadata lowers to SEO fields and is not rendered as content", () => {
-  const ast=parseWebSource('site "Meta"\\n page "Home" at "/"\\n description "A clear summary."\\n canonical "https://example.com/"\\n heading 1 "Hello"\\n end\\nend');
+  const ast=parseWebSource('site "Meta"\n page "Home" at "/"\n description "A clear summary."\n canonical "https://example.com/"\n heading 1 "Hello"\n end\nend');
   const page=websiteAstToIR(ast).site.pages[0];
   assert.equal(page.description,"A clear summary.");
   assert.equal(page.canonicalUrl,"https://example.com/");
   assert.deepEqual(page.blocks.map(x=>x.kind),["Heading"]);
 });
 test("canonical metadata must be absolute HTTP(S)", () => {
-  assert.throws(()=>parseWebSource('site "Meta"\\n page "Home" at "/"\\n canonical "/home"\\n end\\nend'),/absolute HTTP/);
+  assert.throws(()=>parseWebSource('site "Meta"\n page "Home" at "/"\n canonical "/home"\n end\nend'),/absolute HTTP/);
 });
