@@ -25,6 +25,6 @@ jobs:
       - name: Check browser runtime JavaScript syntax
         run: node --check web/app.mjs && node --check web/engine.mjs && node --check web/parser.mjs && node --check web/ast-runtime.mjs
       - name: Run shared browser conformance tests
-        run: node --test tests/browser_conformance.test.mjs tests/parser.test.mjs tests/ast-runtime.test.mjs
+        run: node --test tests/browser_conformance.test.mjs tests/parser.test.mjs tests/ast-runtime.test.mjs tests/ast-validation.test.mjs
       - name: Run mathematical baseline experiment
         run: python experiments/baseline_validation.py
