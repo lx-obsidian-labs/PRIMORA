@@ -16,10 +16,10 @@
     "theme": {
       "type": "object",
       "properties": {
-        "colors": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "$ref": "#/$defs/token" }, "maxProperties": 40 },
-        "fonts": { "type": "object", "propertyNames": { "pattern": "^(body|heading|mono)$" }, "additionalProperties": { "$ref": "#/$defs/token" } },
-        "spacing": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9.]+(px|rem|em)$" } },
-        "radius": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9.]+(px|rem|em)$" } }
+        "colors": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^(#[0-9A-Fa-f]{3,8}|[A-Za-z]{1,30})$" }, "maxProperties": 40 },
+        "fonts": { "type": "object", "propertyNames": { "pattern": "^(body|heading|mono)$" }, "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9 ,_'\\"-]{1,200}$" } },
+        "spacing": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em|%)$" } },
+        "radius": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em|%)$" } }
       },
       "additionalProperties": false
     },
@@ -66,8 +66,8 @@
     "children": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/block" } },
     "section": { "type": "object", "required": ["kind", "children"], "properties": { "kind": { "const": "Section" }, "label": { "type": "string", "maxLength": 100 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
     "container": { "type": "object", "required": ["kind", "children"], "properties": { "kind": { "const": "Container" }, "width": { "enum": ["narrow", "standard", "wide", "full"] }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
-    "stack": { "type": "object", "required": ["kind", "direction", "children"], "properties": { "kind": { "const": "Stack" }, "direction": { "enum": ["vertical", "horizontal"] }, "gap": { "type": "string", "maxLength": 40 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
-    "grid": { "type": "object", "required": ["kind", "minItemWidth", "children"], "properties": { "kind": { "const": "Grid" }, "minItemWidth": { "type": "string", "pattern": "^[0-9.]+(px|rem)$" }, "gap": { "type": "string", "maxLength": 40 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "stack": { "type": "object", "required": ["kind", "direction", "children"], "properties": { "kind": { "const": "Stack" }, "direction": { "enum": ["vertical", "horizontal"] }, "gap": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem|em)$", "maxLength": 40 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "grid": { "type": "object", "required": ["kind", "minItemWidth", "children"], "properties": { "kind": { "const": "Grid" }, "minItemWidth": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(px|rem)$" }, "gap": { "type": "string", "maxLength": 40 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
     "heading": { "type": "object", "required": ["kind", "level", "text"], "properties": { "kind": { "const": "Heading" }, "level": { "type": "integer", "minimum": 1, "maximum": 6 }, "text": { "type": "string", "minLength": 1, "maxLength": 2000 } }, "additionalProperties": false },
     "text": { "type": "object", "required": ["kind", "text"], "properties": { "kind": { "const": "Text" }, "text": { "type": "string", "maxLength": 10000 } }, "additionalProperties": false },
     "link": { "type": "object", "required": ["kind", "label", "to"], "properties": { "kind": { "const": "Link" }, "label": { "type": "string", "minLength": 1, "maxLength": 200 }, "to": { "type": "string", "maxLength": 2048 } }, "additionalProperties": false },
