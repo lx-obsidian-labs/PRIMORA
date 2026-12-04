@@ -167,3 +167,50 @@ The `dist` folder is the static website output. It can be deployed to a static h
 - It does not include the visual drag-and-drop editor.
 
 Those require additional platform features and should be added as separate, tested milestones. Do not publish sample prices, sample products or the example email as if they were real store information.
+
+
+## 10. Use the expanded content components
+
+The Web Document IR v1 renderer now supports four additional content blocks:
+
+### Quote
+
+```json
+{
+  "kind": "Quote",
+  "text": "The right pair changes how you move through the day.",
+  "citation": "SOLE DISTRICT"
+}
+```
+
+### List
+
+```json
+{
+  "kind": "List",
+  "ordered": false,
+  "items": ["Everyday comfort", "Street-ready style", "Selected sizes"]
+}
+```
+
+Set `ordered` to `true` for a numbered list. Omit it or set it to `false` for bullets.
+
+### Badge
+
+```json
+{
+  "kind": "Badge",
+  "label": "New arrival",
+  "variant": "success"
+}
+```
+
+Supported variants: `neutral`, `success`, `warning`, and `info`.
+
+### Divider
+
+```json
+{ "kind": "Divider" }
+```
+
+These blocks are validated by both the Python and JavaScript IR validators and rendered as semantic HTML with responsive theme-aware styling.
