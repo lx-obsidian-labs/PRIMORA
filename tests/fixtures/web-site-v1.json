@@ -52,6 +52,14 @@
           { "kind": "Text", "text": "A selection of recent projects." },
           { "kind": "Link", "label": "Back home", "to": "/" }
         ]
+      },
+      {
+        "route": "/contact",
+        "title": "Contact — Northstar Studio",
+        "blocks": [
+          { "kind": "Heading", "level": 1, "text": "Start a conversation" },
+          { "kind": "Text", "text": "Tell us what you are building." }
+        ]
       }
     ]
   }
