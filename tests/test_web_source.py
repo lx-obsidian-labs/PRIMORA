@@ -37,6 +37,9 @@ class WebSourceTests(unittest.TestCase):
             shop = (output / "shop" / "index.html").read_text(encoding="utf-8")
             self.assertIn("<h1>MAKE EVERY STEP COUNT.</h1>", home)
             self.assertIn("District Runner", shop)
+            self.assertIn('property="og:title"', home)
+            self.assertIn('name="description"', home)
+            self.assertIn("Discover SOLE DISTRICT footwear", home)
             self.assertTrue((output / "sitemap.xml").exists())
 
     def test_cli_check_accepts_native_website_source(self):
