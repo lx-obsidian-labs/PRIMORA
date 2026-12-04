@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: "22"
       - name: Check browser runtime JavaScript syntax
-        run: node --check web/app.js && node --check web/engine.mjs
+        run: node --check web/app.mjs && node --check web/engine.mjs
       - name: Run shared browser conformance tests
         run: node --test tests/browser_conformance.test.mjs
       - name: Run mathematical baseline experiment
