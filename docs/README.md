@@ -18,10 +18,12 @@ PRIMORA is a beginner-first programming language and a related mathematical/comp
 10. [Platform architecture](PLATFORM_ARCHITECTURE.md)
 11. [Web Studio architecture](WEB_STUDIO_ARCHITECTURE.md)
 12. [Web Document IR v1](../language/WEB_DOCUMENT_IR_V1.md)
-13. [Web Studio implementation status](WEB_STUDIO_IMPLEMENTATION_STATUS.md)
-14. [Security model](../security/SECURITY_MODEL.md)
-15. [Research integrity](../research/RESEARCH_INTEGRITY_PROTOCOL.md)
-16. [Contribution guide and roadmap](CONTRIBUTING_AND_ROADMAP.md)
+13. [Native website source grammar and AST v2](../language/PRIMORA_WEBSITE_SOURCE_V2.md)
+14. [Shoe-store example](../examples/shoe-store/README.md)
+15. [Web Studio implementation status](WEB_STUDIO_IMPLEMENTATION_STATUS.md)
+16. [Security model](../security/SECURITY_MODEL.md)
+17. [Research integrity](../research/RESEARCH_INTEGRITY_PROTOCOL.md)
+18. [Contribution guide and roadmap](CONTRIBUTING_AND_ROADMAP.md)
 
 ## Authority and status
 
