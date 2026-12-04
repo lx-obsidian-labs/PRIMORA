@@ -39,9 +39,21 @@
                 "kind": "Navigation",
                 "label": "Main navigation",
                 "children": [
-                  { "kind": "Link", "label": "Home", "to": "/" },
-                  { "kind": "Link", "label": "Shop", "to": "/shop" },
-                  { "kind": "Link", "label": "Contact", "to": "/contact" }
+                  {
+                    "kind": "Link",
+                    "label": "Home",
+                    "to": "/"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Shop",
+                    "to": "/shop"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Contact",
+                    "to": "/contact"
+                  }
                 ]
               }
             ]
@@ -54,16 +66,36 @@
                 "kind": "Container",
                 "width": "wide",
                 "children": [
-                  { "kind": "Text", "text": "FOOTWEAR • STREET CULTURE • EVERYDAY COMFORT" },
-                  { "kind": "Heading", "level": 1, "text": "MAKE EVERY STEP COUNT." },
-                  { "kind": "Text", "text": "Fresh silhouettes. Everyday comfort. A street-ready look that moves with you. Find your next favourite pair at SOLE DISTRICT." },
+                  {
+                    "kind": "Text",
+                    "text": "FOOTWEAR • STREET CULTURE • EVERYDAY COMFORT"
+                  },
+                  {
+                    "kind": "Heading",
+                    "level": 1,
+                    "text": "MAKE EVERY STEP COUNT."
+                  },
+                  {
+                    "kind": "Text",
+                    "text": "Fresh silhouettes. Everyday comfort. A street-ready look that moves with you. Find your next favourite pair at SOLE DISTRICT."
+                  },
                   {
                     "kind": "Stack",
                     "direction": "horizontal",
                     "gap": "1rem",
                     "children": [
-                      { "kind": "Button", "label": "Explore the collection", "to": "/shop", "variant": "primary" },
-                      { "kind": "Button", "label": "Talk to our team", "to": "/contact", "variant": "secondary" }
+                      {
+                        "kind": "Button",
+                        "label": "Explore the collection",
+                        "to": "/shop",
+                        "variant": "primary"
+                      },
+                      {
+                        "kind": "Button",
+                        "label": "Talk to our team",
+                        "to": "/contact",
+                        "variant": "secondary"
+                      }
                     ]
                   }
                 ]
@@ -74,21 +106,46 @@
             "kind": "Section",
             "label": "Why shop with us",
             "children": [
-              { "kind": "Heading", "level": 2, "text": "THE SOLE STANDARD." },
+              {
+                "kind": "Heading",
+                "level": 2,
+                "text": "THE SOLE STANDARD."
+              },
               {
                 "kind": "Grid",
                 "minItemWidth": "15rem",
                 "gap": "1.25rem",
                 "children": [
-                  { "kind": "Card", "title": "Everyday comfort", "children": [
-                    { "kind": "Text", "text": "Shoes selected for the long days, quick trips and everything in between." }
-                  ] },
-                  { "kind": "Card", "title": "Street-ready style", "children": [
-                    { "kind": "Text", "text": "Clean designs and versatile looks that work with your personal style." }
-                  ] },
-                  { "kind": "Card", "title": "A better fit", "children": [
-                    { "kind": "Text", "text": "Need help choosing a size or style? Contact our team before you order." }
-                  ] }
+                  {
+                    "kind": "Card",
+                    "title": "Everyday comfort",
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "text": "Shoes selected for the long days, quick trips and everything in between."
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "Card",
+                    "title": "Street-ready style",
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "text": "Clean designs and versatile looks that work with your personal style."
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "Card",
+                    "title": "A better fit",
+                    "children": [
+                      {
+                        "kind": "Text",
+                        "text": "Need help choosing a size or style? Contact our team before you order."
+                      }
+                    ]
+                  }
                 ]
               }
             ]
@@ -97,16 +154,35 @@
             "kind": "Section",
             "label": "Featured collection",
             "children": [
-              { "kind": "Heading", "level": 2, "text": "FIND YOUR NEXT PAIR." },
-              { "kind": "Text", "text": "Explore the collection and enquire about availability, colours and sizes." },
-              { "kind": "Button", "label": "View all shoes", "to": "/shop", "variant": "primary" }
+              {
+                "kind": "Heading",
+                "level": 2,
+                "text": "FIND YOUR NEXT PAIR."
+              },
+              {
+                "kind": "Text",
+                "text": "Explore the collection and enquire about availability, colours and sizes."
+              },
+              {
+                "kind": "Button",
+                "label": "View all shoes",
+                "to": "/shop",
+                "variant": "primary"
+              }
             ]
           },
           {
             "kind": "Footer",
             "children": [
-              { "kind": "Text", "text": "SOLE DISTRICT — Find your pace. © 2026 SOLE DISTRICT." },
-              { "kind": "Link", "label": "Contact", "to": "/contact" }
+              {
+                "kind": "Text",
+                "text": "SOLE DISTRICT — Find your pace. © 2026 SOLE DISTRICT."
+              },
+              {
+                "kind": "Link",
+                "label": "Contact",
+                "to": "/contact"
+              }
             ]
           }
         ]
@@ -120,51 +196,179 @@
             "kind": "Header",
             "brand": "SOLE DISTRICT",
             "children": [
-              { "kind": "Navigation", "label": "Main navigation", "children": [
-                { "kind": "Link", "label": "Home", "to": "/" },
-                { "kind": "Link", "label": "Shop", "to": "/shop" },
-                { "kind": "Link", "label": "Contact", "to": "/contact" }
-              ] }
+              {
+                "kind": "Navigation",
+                "label": "Main navigation",
+                "children": [
+                  {
+                    "kind": "Link",
+                    "label": "Home",
+                    "to": "/"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Shop",
+                    "to": "/shop"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Contact",
+                    "to": "/contact"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "Section",
+            "label": "Collection highlights",
+            "children": [
+              {
+                "kind": "Badge",
+                "label": "New season collection",
+                "variant": "success"
+              },
+              {
+                "kind": "Quote",
+                "text": "The right pair changes how you move through the day.",
+                "citation": "SOLE DISTRICT"
+              },
+              {
+                "kind": "List",
+                "ordered": false,
+                "items": [
+                  "Everyday sneakers and street essentials",
+                  "Selected styles and sizes",
+                  "Enquire for current availability"
+                ]
+              },
+              {
+                "kind": "Divider"
+              }
             ]
           },
           {
             "kind": "Section",
             "label": "Shoe collection",
             "children": [
-              { "kind": "Container", "width": "wide", "children": [
-                { "kind": "Text", "text": "THE COLLECTION" },
-                { "kind": "Heading", "level": 1, "text": "STEP INTO YOUR STYLE." },
-                { "kind": "Text", "text": "These are demonstration products. Replace the names, descriptions and prices with your real inventory before publishing." },
-                {
-                  "kind": "Grid",
-                  "minItemWidth": "16rem",
-                  "gap": "1.25rem",
-                  "children": [
-                    { "kind": "Card", "title": "District Runner", "children": [
-                      { "kind": "Text", "text": "Everyday runner • Lightweight feel • Multiple sizes" },
-                      { "kind": "Heading", "level": 3, "text": "R 899" },
-                      { "kind": "Button", "label": "Enquire about this shoe", "to": "/contact", "variant": "primary" }
-                    ] },
-                    { "kind": "Card", "title": "Street Low", "children": [
-                      { "kind": "Text", "text": "Low-top sneaker • Clean profile • Everyday styling" },
-                      { "kind": "Heading", "level": 3, "text": "R 1,099" },
-                      { "kind": "Button", "label": "Enquire about this shoe", "to": "/contact", "variant": "primary" }
-                    ] },
-                    { "kind": "Card", "title": "Court Classic", "children": [
-                      { "kind": "Text", "text": "Court-inspired design • Versatile look • Multiple sizes" },
-                      { "kind": "Heading", "level": 3, "text": "R 1,299" },
-                      { "kind": "Button", "label": "Enquire about this shoe", "to": "/contact", "variant": "primary" }
-                    ] }
-                  ]
-                }
-              ] }
+              {
+                "kind": "Container",
+                "width": "wide",
+                "children": [
+                  {
+                    "kind": "Text",
+                    "text": "THE COLLECTION"
+                  },
+                  {
+                    "kind": "Heading",
+                    "level": 1,
+                    "text": "STEP INTO YOUR STYLE."
+                  },
+                  {
+                    "kind": "Text",
+                    "text": "These are demonstration products. Replace the names, descriptions and prices with your real inventory before publishing."
+                  },
+                  {
+                    "kind": "Grid",
+                    "minItemWidth": "16rem",
+                    "gap": "1.25rem",
+                    "children": [
+                      {
+                        "kind": "Card",
+                        "title": "District Runner",
+                        "children": [
+                          {
+                            "kind": "Badge",
+                            "label": "Featured",
+                            "variant": "info"
+                          },
+                          {
+                            "kind": "Text",
+                            "text": "Everyday runner • Lightweight feel • Multiple sizes"
+                          },
+                          {
+                            "kind": "Heading",
+                            "level": 3,
+                            "text": "R 899"
+                          },
+                          {
+                            "kind": "Button",
+                            "label": "Enquire about this shoe",
+                            "to": "/contact",
+                            "variant": "primary"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "Card",
+                        "title": "Street Low",
+                        "children": [
+                          {
+                            "kind": "Badge",
+                            "label": "Featured",
+                            "variant": "info"
+                          },
+                          {
+                            "kind": "Text",
+                            "text": "Low-top sneaker • Clean profile • Everyday styling"
+                          },
+                          {
+                            "kind": "Heading",
+                            "level": 3,
+                            "text": "R 1,099"
+                          },
+                          {
+                            "kind": "Button",
+                            "label": "Enquire about this shoe",
+                            "to": "/contact",
+                            "variant": "primary"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "Card",
+                        "title": "Court Classic",
+                        "children": [
+                          {
+                            "kind": "Badge",
+                            "label": "Featured",
+                            "variant": "info"
+                          },
+                          {
+                            "kind": "Text",
+                            "text": "Court-inspired design • Versatile look • Multiple sizes"
+                          },
+                          {
+                            "kind": "Heading",
+                            "level": 3,
+                            "text": "R 1,299"
+                          },
+                          {
+                            "kind": "Button",
+                            "label": "Enquire about this shoe",
+                            "to": "/contact",
+                            "variant": "primary"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             ]
           },
           {
             "kind": "Footer",
             "children": [
-              { "kind": "Text", "text": "Prices and product details are sample content and must be confirmed by the store." },
-              { "kind": "Link", "label": "Back to home", "to": "/" }
+              {
+                "kind": "Text",
+                "text": "Prices and product details are sample content and must be confirmed by the store."
+              },
+              {
+                "kind": "Link",
+                "label": "Back to home",
+                "to": "/"
+              }
             ]
           }
         ]
@@ -178,31 +382,77 @@
             "kind": "Header",
             "brand": "SOLE DISTRICT",
             "children": [
-              { "kind": "Navigation", "label": "Main navigation", "children": [
-                { "kind": "Link", "label": "Home", "to": "/" },
-                { "kind": "Link", "label": "Shop", "to": "/shop" },
-                { "kind": "Link", "label": "Contact", "to": "/contact" }
-              ] }
+              {
+                "kind": "Navigation",
+                "label": "Main navigation",
+                "children": [
+                  {
+                    "kind": "Link",
+                    "label": "Home",
+                    "to": "/"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Shop",
+                    "to": "/shop"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Contact",
+                    "to": "/contact"
+                  }
+                ]
+              }
             ]
           },
           {
             "kind": "Section",
             "label": "Contact the store",
             "children": [
-              { "kind": "Container", "width": "narrow", "children": [
-                { "kind": "Text", "text": "LET'S GET YOU THE RIGHT PAIR" },
-                { "kind": "Heading", "level": 1, "text": "LET'S TALK SHOES." },
-                { "kind": "Text", "text": "Ask us about sizes, colours, stock or delivery. Replace the sample email address below with your real store contact before publishing." },
-                { "kind": "Button", "label": "Email the store", "to": "mailto:hello@example.com", "variant": "primary" },
-                { "kind": "Link", "label": "Browse the collection", "to": "/shop" }
-              ] }
+              {
+                "kind": "Container",
+                "width": "narrow",
+                "children": [
+                  {
+                    "kind": "Text",
+                    "text": "LET'S GET YOU THE RIGHT PAIR"
+                  },
+                  {
+                    "kind": "Heading",
+                    "level": 1,
+                    "text": "LET'S TALK SHOES."
+                  },
+                  {
+                    "kind": "Text",
+                    "text": "Ask us about sizes, colours, stock or delivery. Replace the sample email address below with your real store contact before publishing."
+                  },
+                  {
+                    "kind": "Button",
+                    "label": "Email the store",
+                    "to": "mailto:hello@example.com",
+                    "variant": "primary"
+                  },
+                  {
+                    "kind": "Link",
+                    "label": "Browse the collection",
+                    "to": "/shop"
+                  }
+                ]
+              }
             ]
           },
           {
             "kind": "Footer",
             "children": [
-              { "kind": "Text", "text": "SOLE DISTRICT — Find your pace." },
-              { "kind": "Link", "label": "Home", "to": "/" }
+              {
+                "kind": "Text",
+                "text": "SOLE DISTRICT — Find your pace."
+              },
+              {
+                "kind": "Link",
+                "label": "Home",
+                "to": "/"
+              }
             ]
           }
         ]
