@@ -1,0 +1,58 @@
+{
+  "kind": "WebSite",
+  "version": "1",
+  "site": {
+    "name": "Northstar Studio",
+    "basePath": "/",
+    "defaultLocale": "en",
+    "theme": {
+      "colors": { "primary": "#2E6BFF", "background": "#0B0B0F", "text": "#FFFFFF" },
+      "fonts": { "body": "Inter, sans-serif", "heading": "Inter, sans-serif" },
+      "spacing": { "section": "5rem", "content": "1.5rem" },
+      "radius": { "card": "1rem" }
+    },
+    "pages": [
+      {
+        "route": "/",
+        "title": "Northstar Studio — Digital experiences",
+        "description": "A sample multi-page studio website built with PRIMORA.",
+        "blocks": [
+          { "kind": "Header", "brand": "Northstar", "children": [
+            { "kind": "Navigation", "label": "Main navigation", "children": [
+              { "kind": "Link", "label": "Work", "to": "/work" },
+              { "kind": "Link", "label": "Contact", "to": "/contact" }
+            ] }
+          ] },
+          { "kind": "Section", "label": "Introduction", "children": [
+            { "kind": "Container", "width": "wide", "children": [
+              { "kind": "Heading", "level": 1, "text": "Build something remarkable." },
+              { "kind": "Text", "text": "Thoughtful digital products for ambitious teams." },
+              { "kind": "Button", "label": "Explore our work", "to": "/work", "variant": "primary" }
+            ] }
+          ] },
+          { "kind": "Grid", "minItemWidth": "16rem", "gap": "1.5rem", "children": [
+            { "kind": "Card", "title": "Strategy", "children": [
+              { "kind": "Text", "text": "Find the right problem before building." }
+            ] },
+            { "kind": "Card", "title": "Engineering", "children": [
+              { "kind": "Text", "text": "Turn clear ideas into dependable software." }
+            ] }
+          ] },
+          { "kind": "Image", "asset": "studio-hero", "alt": "Team collaborating around a design table", "decorative": false, "width": 1600, "height": 900 },
+          { "kind": "Footer", "children": [
+            { "kind": "Text", "text": "© Northstar Studio" }
+          ] }
+        ]
+      },
+      {
+        "route": "/work",
+        "title": "Selected work — Northstar Studio",
+        "blocks": [
+          { "kind": "Heading", "level": 1, "text": "Selected work" },
+          { "kind": "Text", "text": "A selection of recent projects." },
+          { "kind": "Link", "label": "Back home", "to": "/" }
+        ]
+      }
+    ]
+  }
+}
