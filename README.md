@@ -48,6 +48,8 @@ Core documents:
 - [Runtime and compiler architecture](docs/RUNTIME_AND_COMPILER_ARCHITECTURE.md)
 - [Visual editor contract](docs/VISUAL_EDITOR_CONTRACT.md)
 - [Platform architecture: jobs, tickets, load balancing, indexing and caching](docs/PLATFORM_ARCHITECTURE.md)
+- [Web Studio architecture and delivery plan](docs/WEB_STUDIO_ARCHITECTURE.md)
+- [Web Document IR v1 proposal](language/WEB_DOCUMENT_IR_V1.md)
 - [Contribution guide and roadmap](docs/CONTRIBUTING_AND_ROADMAP.md)
 - [Security model](security/SECURITY_MODEL.md)
 - [Research integrity protocol](research/RESEARCH_INTEGRITY_PROTOCOL.md)
