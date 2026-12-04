@@ -98,3 +98,23 @@ test("expanded components cannot introduce dangling internal routes", () => {
   end`;
   assert.throws(()=>websiteAstToIR(parseWebSource(source)),/component-expanded link target/);
 });
+
+test("typed component properties validate text, number, boolean and route values", () => {
+  const valid = `site "Typed"
+    component "Info" (label: text, amount: number, active: boolean, target: route)
+      card "{{label}}"
+        text "{{amount}} {{active}}"
+        link "Open" to "{{target}}"
+      end
+    end
+    page "Home" at "/"
+      use "Info" label "Orders" amount "12.5" active "true" target "/"
+    end
+  end`;
+  const block=websiteAstToIR(parseWebSource(valid)).site.pages[0].blocks[0];
+  assert.equal(block.title,"Orders");
+  assert.equal(block.children[0].text,"12.5 true");
+  for(const [from,to,pattern] of [["amount \"12.5\"","amount \"twelve\"","number"],["active \"true\"","active \"yes\"","boolean"],["target \"/\"","target \"//evil.example\"","route"]]){
+    assert.throws(()=>parseWebSource(valid.replace(from,to)),new RegExp("valid "+pattern));
+  }
+});
