@@ -41,31 +41,42 @@ export function parseWebSource(source) {
         m=match(text,`^page\\s+(${quoted})\\s+at\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write page "Home" at "/".`);
         const route=str(m[2],line); if(!route.startsWith("/") || route.startsWith("//")) throw new WebSourceError(`Line ${line}: page route must start with one slash.`);
         n={kind:"Page",title:str(m[1],line),route,children:parseBlock("page",depth+1)};
-      } else if(word==="section" && ["page","section","component"].includes(context)) {
+      } else if(word==="section" && ["page","section","component","slot_fill"].includes(context)) {
         m=match(text,`^section\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write section "Hero".`);
         n={kind:"Section",label:str(m[1],line),children:parseBlock("section",depth+1)};
-      } else if(word==="container" && ["page","section","card","component"].includes(context)) {
+      } else if(word==="container" && ["page","section","card","component","slot_fill"].includes(context)) {
         m=match(text,"^container(?:\\s+(narrow|standard|wide|full))?$"); if(!m) throw new WebSourceError(`Line ${line}: invalid container width.`);
         n={kind:"Container",width:(m[1]||"standard").toLowerCase(),children:parseBlock("container",depth+1)};
-      } else if(word==="grid" && ["page","section","container","component"].includes(context)) {
+      } else if(word==="grid" && ["page","section","container","component","slot_fill"].includes(context)) {
         m=match(text,"^grid(?:\\s+min\\s+([0-9]+(?:\.[0-9]+)?(?:px|rem)))?$"); if(!m) throw new WebSourceError(`Line ${line}: write grid or grid min 16rem.`);
         n={kind:"Grid",minItemWidth:m[1]||"16rem",gap:"1.25rem",children:parseBlock("grid",depth+1)};
-      } else if(word==="card" && ["grid","section","container","component"].includes(context)) {
+      } else if(word==="card" && ["grid","section","container","component","slot_fill"].includes(context)) {
         m=match(text,`^card\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write card "Product name".`);
         n={kind:"Card",title:str(m[1],line),children:parseBlock("card",depth+1)};
-      } else if(word==="header" && ["page","component"].includes(context)) {
+      } else if(word==="header" && ["page","component","slot_fill"].includes(context)) {
         m=match(text,`^header\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write header "Brand name".`);
         n={kind:"Header",brand:str(m[1],line),children:parseBlock("header",depth+1)};
       } else if(word==="nav" && context==="header") {
         m=match(text,`^nav(?:\\s+(${quoted}))?$`); if(!m) throw new WebSourceError(`Line ${line}: invalid nav declaration.`);
         n={kind:"Navigation",label:m[1]?str(m[1],line):"Main navigation",children:parseBlock("nav",depth+1)};
-      } else if(word==="footer" && ["page","component"].includes(context) && text.toLowerCase()==="footer") {
+      } else if(word==="footer" && ["page","component","slot_fill"].includes(context) && text.toLowerCase()==="footer") {
         n={kind:"Footer",children:parseBlock("footer",depth+1)};
+      } else if(word==="slot" && ["component","section","container","grid","card"].includes(context)) {
+        m=match(text,"^slot\\s+("+quoted+")$");if(!m)throw new WebSourceError("Line "+line+": write slot \"content\".");
+        const name=str(m[1],line);if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name))throw new WebSourceError("Line "+line+": slot names must be simple identifiers.");
+        n={kind:"ComponentSlot",name,line};
+      } else if(word==="fill" && context==="component_use") {
+        m=match(text,"^fill\\s+("+quoted+")$");if(!m)throw new WebSourceError("Line "+line+": write fill \"content\".");
+        const name=str(m[1],line),children=parseBlock("slot_fill",depth+1);
+        if(i>=lines.length||lines[i].text.toLowerCase()!=="end")throw new WebSourceError("Line "+line+": fill block needs end.");i++;
+        n={kind:"ComponentFill",name,children,line};
       } else if(word==="use" && context==="page") {
         m=match(text,`^use\\s+(${quoted})`); if(!m) throw new WebSourceError(`Line ${line}: write use ComponentName property value.`);
         const name=str(m[1],line), props={}; let pos=m[0].length;
         while(pos<text.length){const prop=match(text.slice(pos),`^\\s+([A-Za-z][A-Za-z0-9_]*)\\s+(${quoted})`);if(!prop)throw new WebSourceError(`Line ${line}: invalid component property assignment.`);if(Object.hasOwn(props,prop[1]))throw new WebSourceError(`Line ${line}: duplicate component property ${prop[1]}.`);props[prop[1]]=str(prop[2],line);pos+=prop[0].length;}
-        n={kind:"ComponentUse",name,props,line};
+        let children=[];
+        if(i<lines.length&&/^fill\s/i.test(lines[i].text)){children=parseBlock("component_use",depth+1);if(i>=lines.length||lines[i].text.toLowerCase()!=="end")throw new WebSourceError("Line "+line+": component use with fills needs end.");i++;}
+        n={kind:"ComponentUse",name,props,children,line};
       } else if(word==="color" && context==="theme") {
         m=match(text,`^color\\s+([A-Za-z][A-Za-z0-9]*)\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write color primary "#D6FF3F".`);
         const token=m[1], value=str(m[2],line);
@@ -116,6 +127,9 @@ export function parseWebSource(source) {
     if(expected.size!==supplied.size || [...expected].some(x=>!supplied.has(x))) {const missing=[...expected].filter(x=>!supplied.has(x)),extra=[...supplied].filter(x=>!expected.has(x));throw new WebSourceError("Line "+use.line+": component "+use.name+" properties mismatch; missing="+missing+", unknown="+extra+".");}
     for(const [key,value] of Object.entries(use.props)){const type=signature.get(key),valid=type==="text"||(type==="number"&&/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value))||(type==="boolean"&&["true","false"].includes(value))||(type==="route"&&value.startsWith("/")&&!value.startsWith("//"));if(!valid)throw new WebSourceError("Line "+use.line+": property "+key+" must be a valid "+type+" value.");if(value.length>1000)throw new WebSourceError("Line "+use.line+": component properties are limited to 1000 characters.");}
   }
+  function collectSlots(nodes,found=[]){for(const node of nodes){if(node.kind==="ComponentSlot")found.push(node.name);collectSlots(node.children||[],found);}return found;}
+  for(const definition of components){const declared=collectSlots(definition.children);if(new Set(declared).size!==declared.length)throw new WebSourceError("Component "+definition.name+" declares duplicate slots.");}
+  for(const page of pages)for(const use of page.children.filter(x=>x.kind==="ComponentUse")){const declared=new Set(collectSlots(componentMap.get(use.name).children)),fills=use.children.map(x=>x.name);if(new Set(fills).size!==fills.length)throw new WebSourceError("Line "+use.line+": duplicate slot fill.");const unknown=fills.filter(x=>!declared.has(x));if(unknown.length)throw new WebSourceError("Line "+use.line+": component "+use.name+" has no slot(s) "+unknown+".");}
   if(themes.length>1) throw new WebSourceError("A site may define only one theme block.");
   if(pages.length<1 || pages.length>100) throw new WebSourceError("A site must define between 1 and 100 pages.");
   const routes=pages.map(p=>p.route);
@@ -145,7 +159,9 @@ export function websiteAstToIR(ast) {
         if(value&&typeof value==="object") return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,substitute(v)]));
         return value;
       }
-      output.push(...expand(definition.children.map(substitute),depth+1));
+      const fills=new Map(node.children.map(fill=>[fill.name,fill.children]));
+      function inject(child){if(child.kind==="ComponentSlot")return (fills.get(child.name)||[]).map(substitute);const copy={...child};if(child.children)copy.children=child.children.flatMap(inject);return [substitute(copy)];}
+      output.push(...expand(definition.children.flatMap(inject),depth+1));
     }
     for(const item of output) if(["Link","Button"].includes(item.kind) && item.to.startsWith("/") && !routes.has(item.to)) throw new WebSourceError("Line "+(item.line||1)+": component-expanded link target "+item.to+" does not match a page route.");
     return output;
