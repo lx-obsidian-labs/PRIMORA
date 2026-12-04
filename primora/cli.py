@@ -66,10 +66,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Built {result['pages']} pages into {args.out}")
             print(f"Generated {len(result['files'])} site files and {len(result['assets'])} assets.")
             return 0
-        program = parse(_read_source(args.file))
+        source_text = _read_source(args.file)
         if args.command == "check":
-            print(f"OK: {args.file} is valid PRIMORA syntax.")
+            if Path(args.file).suffix.lower() == ".pri" and source_text.lstrip().lower().startswith("site "):
+                website_ast = parse_web_source(source_text)
+                validate_web_ir(website_ast_to_ir(website_ast))
+                print(f"OK: {args.file} is valid PRIMORA Website AST v2 syntax.")
+            else:
+                parse(source_text)
+                print(f"OK: {args.file} is valid PRIMORA syntax.")
             return 0
+        program = parse(source_text)
         result = execute(program, inputs=lambda prompt: input(prompt))
         for line in result.output:
             print(line)
