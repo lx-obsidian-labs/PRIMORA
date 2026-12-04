@@ -262,7 +262,7 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
                         key = match.group(1)
                         if key not in props: raise WebSourceError(f"Line {node['line']}: missing component property {key!r}.")
                         return props[key]
-                    return re.sub(r"\\{\\{([A-Za-z][A-Za-z0-9_]*)\\}\\}", replace, value)
+                    return re.sub(r"\{\{([A-Za-z][A-Za-z0-9_]*)\}\}", replace, value)
                 if isinstance(value, list): return [substitute(x) for x in value]
                 if isinstance(value, dict): return {k: substitute(v) for k, v in value.items()}
                 return value
