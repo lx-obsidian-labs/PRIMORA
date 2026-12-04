@@ -93,3 +93,15 @@ class WebSourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_page_metadata_lowers_to_ir_without_rendering_as_content(self):
+        source = 'site "Meta"\\n page "Home" at "/"\\n description "A clear summary."\\n canonical "https://example.com/"\\n heading 1 "Hello"\\n end\\nend'
+        page = website_ast_to_ir(parse_web_source(source))["site"]["pages"][0]
+        self.assertEqual(page["description"], "A clear summary.")
+        self.assertEqual(page["canonicalUrl"], "https://example.com/")
+        self.assertEqual([block["kind"] for block in page["blocks"]], ["Heading"])
+
+    def test_rejects_relative_canonical_url(self):
+        source = 'site "Meta"\\n page "Home" at "/"\\n canonical "/home"\\n end\\nend'
+        with self.assertRaisesRegex(WebSourceError, "absolute HTTP"):
+            parse_web_source(source)
