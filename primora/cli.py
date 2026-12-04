@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check":
             print(f"OK: {args.file} is valid PRIMORA syntax.")
             return 0
-        result = execute(program, input_fn=lambda prompt: input(prompt))
+        result = execute(program, inputs=lambda prompt: input(prompt))
         for line in result.output:
             print(line)
         return 0
