@@ -16,7 +16,7 @@ class WebSourceError(ValueError):
 
 _STRING = r'"(?:\\.|[^"\\])*"'
 _ROUTE = r'"/(?:[^"\\]|\\.)*"'
-_IDENT = r'[A-Za-z][A-Za-z0-9_-]*'
+_IDENT = r'[A-Za-z][A-Za-z0-9]*'
 _PRESETS = {
     "streetwear": {
         "colors": {"primary": "#D6FF3F", "background": "#10110E", "surface": "#1B1D18", "text": "#F5F5EF", "muted": "#B4B8AA", "border": "#34382D"},
