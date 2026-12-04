@@ -100,7 +100,8 @@ The parsers may be written in different languages, but they must implement the s
 ### Phase A: Freeze contracts
 - Complete grammar and AST schema.
 - Create canonical fixtures for every grammar production.
-- Specify numbers, strings, booleans, comparisons and diagnostics.
+- **Numbers specified:** `language/NUMERIC_SEMANTICS_V1.md` defines binary64 values, safe integer bounds, division, remainder and display.
+- Strings, Unicode and structured diagnostics still need full cross-runtime contracts.
 - Define source-span and newline rules.
 
 ### Phase B: Python parser
@@ -118,7 +119,8 @@ The parsers may be written in different languages, but they must implement the s
 - Both AST runtimes run the shared conformance corpus in CI, including input, nested blocks, errors, and edge-case tests.
 - **Studio integration implemented:** `web/app.mjs` now calls `parse()` and passes the AST to `web/ast-runtime.mjs`; `web/engine.mjs` remains as a legacy reference path for migration comparison.
 - The Python legacy interpreter remains available; the new AST evaluator is independently tested.
-- Numeric representation and all diagnostic details still need a stricter cross-runtime specification.
+- **Numeric contract implemented:** both canonical AST runtimes enforce binary64 values, safe-integer checks, floor division, dividend-sign remainder and matching number/boolean display. Thirteen numeric edge cases run in both runtimes through `tests/conformance/numeric_cases.json`.
+- The legacy source-based Python and JavaScript engines have not yet been migrated to this numeric contract; they remain separate compatibility baselines.
 
 ### Phase E: Integration and retirement
 - Integrate the AST parser/evaluator into the browser Studio and Python public entry points.
@@ -131,15 +133,18 @@ The long-term ideal is one grammar source with generated parser implementations,
 
 ## 6. Numeric portability
 
-Python integers are arbitrary precision; JavaScript Number is IEEE-754 binary64. This is a language-semantic issue, not a minor implementation detail.
+**Selected model:** IEEE-754 binary64, with integer-valued numbers restricted to the safe integer interval ±9,007,199,254,740,991. The canonical AST runtimes enforce this contract. See `language/NUMERIC_SEMANTICS_V1.md` for normative details.
 
-Choose and specify one model before claiming deterministic arithmetic:
-- bounded integers and binary64 fractions;
-- arbitrary-precision integers plus a specified decimal model;
-- decimal arithmetic;
-- another explicit portable representation.
+- `/` uses binary64 division.
+- `//` uses floor division.
+- `%` uses remainder with the sign of the dividend.
+- Non-finite results and unsafe integer-valued results are rejected.
+- Numeric output uses shortest round-trippable formatting with ECMAScript-compatible exponent thresholds.
+- Negative zero displays as `0`.
 
-Specify integer range, fractional precision, rounding, negative floor division, remainder sign, overflow, underflow, negative zero and display formatting. Host defaults must not accidentally define PRIMORA.
+The contract is covered by a shared 13-case numeric corpus in both AST runtimes. The legacy source engines are not yet migrated. The finite corpus is evidence of tested examples, not proof over all possible binary64 values.
+
+This is not decimal fixed-point or arbitrary-precision arithmetic. Financial calculations requiring exact decimal behaviour need an explicit future decimal type and conversion rules.
 
 ## 7. Strings and Unicode
 
