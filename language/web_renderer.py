@@ -34,6 +34,7 @@ h1,h2,h3,h4,h5,h6{font-family:var(--font-heading);line-height:1.08;letter-spacin
 .card{height:100%;padding:1.5rem;border:1px solid var(--color-border);border-radius:var(--radius-card);background:var(--color-surface)}.card h2{font-size:1.35rem}
 img{display:block;max-width:100%;height:auto;border-radius:var(--radius-card)}
 footer{border-top:1px solid var(--color-border);border-bottom:0;color:var(--color-muted)}
+blockquote{margin:1.5rem 0;padding:1.25rem 1.5rem;border-left:4px solid var(--color-primary);background:var(--color-surface);border-radius:0 var(--radius-card) var(--radius-card) 0;font-size:1.2rem}blockquote cite{display:block;margin-top:.75rem;color:var(--color-muted);font-size:.9rem;font-style:normal}.content-list{padding-left:1.5rem}.content-list li{padding:.25rem 0;color:var(--color-muted)}.divider{border:0;border-top:1px solid var(--color-border);margin:2rem 0}.badge{display:inline-flex;padding:.25rem .7rem;border-radius:999px;font-size:.8rem;font-weight:700;background:var(--color-surface);border:1px solid var(--color-border)}.badge--success{color:#8ee6ae}.badge--warning{color:#ffd27a}.badge--info{color:#8ecbff}
 @media(max-width:640px){.site-header{align-items:flex-start;flex-direction:column;gap:.75rem}nav{gap:.8rem}section{padding-block:3.5rem}.stack--horizontal{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 """
@@ -105,6 +106,18 @@ def _render_block(block: dict, routes: set[str], base_path: str, assets: dict[st
         return f'<nav aria-label="{_esc(block["label"])}">{children()}</nav>'
     if kind == "Footer":
         return f"<footer>{children()}</footer>"
+    if kind == "Quote":
+        citation = f'<cite>{_esc(block["citation"])}</cite>' if block.get("citation") else ""
+        return f'<blockquote><p>{_esc(block["text"])}</p>{citation}</blockquote>'
+    if kind == "List":
+        tag = "ol" if block.get("ordered", False) else "ul"
+        items = "".join("<li>" + _esc(item) + "</li>" for item in block["items"])
+        return f'<{tag} class="content-list">{items}</{tag}>'
+    if kind == "Divider":
+        return '<hr class="divider">'
+    if kind == "Badge":
+        variant = block.get("variant", "neutral")
+        return f'<span class="badge badge--{variant}">{_esc(block["label"])}</span>'
     raise WebIRValidationError(f"unsupported renderer block {kind!r}")
 
 
