@@ -144,3 +144,82 @@ No release may claim "secure", "sandboxed" or "safe for untrusted code" unless t
 - Python AST documentation: even literal-only parsing can face memory, stack and CPU exhaustion; host-language AST restrictions are not a complete sandbox. https://docs.python.org/3/library/ast.html
 
 These references inform the process; PRIMORA must still validate its own architecture and implementation.
+
+
+## 10. Secrets management and credential protection
+
+Secrets are high-value assets. PRIMORA must protect them from source-code disclosure, accidental display, malicious dependencies, AI tools, logs, crash reports, build artifacts, backups and unauthorised runtime access.
+
+### SEC-SECRET-01: No secrets in source or version control
+- Never place real passwords, API keys, access tokens, private keys, database URLs containing credentials, signing keys or recovery codes in PRIMORA source files, examples, tests, documentation, screenshots or committed configuration.
+- Provide clearly fake placeholders such as `YOUR_API_KEY` in examples. Make the distinction explicit so placeholder values cannot be mistaken for working credentials.
+- Recommend a local secrets file only if it is excluded by default in `.gitignore`; provide a safe, committed example file containing placeholders, never real values.
+- Add secret scanning to local development guidance and CI. Scan commits and repository history where feasible, not only the current working tree.
+- If a secret is committed, deleting the line is not sufficient: revoke or rotate the credential immediately, remove it from history where appropriate, and investigate access logs.
+
+### SEC-SECRET-02: Secret storage
+- Prefer the operating system credential store/keychain or a reputable external secrets manager for developer machines and production services.
+- For CI, use the CI platform's encrypted secret store and short-lived identity federation where supported; avoid long-lived static credentials.
+- Never store plaintext secrets in a project manifest, lockfile, source map, build output, generated code, cache, telemetry or ordinary application settings.
+- If PRIMORA later offers its own vault, use authenticated encryption with keys protected separately by an OS keystore, HSM or managed KMS. Use envelope encryption, per-purpose keys, access controls, audit events and documented recovery/rotation. Do not invent a custom cipher or derive encryption keys from prime numbers.
+- Encryption at rest does not replace access control, process isolation or protection while a secret is in use.
+
+### SEC-SECRET-03: Explicit secret access
+- Introduce a dedicated secret value/type in the language/runtime rather than treating credentials as ordinary printable strings.
+- Programs must request a named secret through an explicit capability, for example `secrets.read("PAYMENTS_API_KEY")`; this is a conceptual API, not implemented syntax.
+- The runtime must disclose which program, operation and secret name are being requested, without revealing the value.
+- Grant access per program and per secret name, with least privilege, expiry where possible and revocation.
+- Do not expose all host environment variables by default. If environment-variable integration is supported, allowlist exact variable names and pass only those values into the isolated process.
+- Secret values must not be interpolated into command-line arguments, process names, URLs, exception messages or diagnostic text.
+- Never allow a secret to be used as a filesystem path or module name without a separately reviewed, safe design.
+
+### SEC-SECRET-04: Non-disclosure by default
+- Printing, formatting, serialising, inspecting, debugging or logging a secret value must return a redacted marker, such as `[REDACTED]`, not the underlying value.
+- Debuggers, REPL history, variable inspectors, telemetry, traces and crash dumps must redact secret values.
+- Prevent accidental string concatenation or conversion from silently stripping secret classification.
+- Propagate secret taint through derived values where feasible. A value derived from a secret remains sensitive unless an explicitly reviewed declassification operation is used.
+- Declassification must be narrow, visible and auditable; it must never be an automatic side effect of formatting.
+- Avoid copying secrets unnecessarily. Clear mutable buffers when practical, but do not promise perfect memory erasure in garbage-collected runtimes or protect against privileged memory inspection unless the platform provides that guarantee.
+
+### SEC-SECRET-05: Transmission and external services
+- Require authenticated, encrypted transport (TLS with certificate validation) for network services.
+- Never disable certificate validation as a workaround.
+- Do not place credentials in query strings, analytics events, URLs, referrers or error reports.
+- Send only the specific secret required to the approved destination; do not expose secrets to arbitrary network capabilities.
+- AI assistants, editor plugins and code-completion services must not receive secrets or secret-bearing files by default. Any explicit sharing must be disclosed and approved by the user.
+- Do not send secrets to third-party scanning or telemetry services unless the data handling and approval model explicitly permits it.
+
+### SEC-SECRET-06: Rotation, revocation and incident response
+- Document how users can rotate and revoke every supported credential type.
+- Prefer short-lived, scoped tokens over long-lived credentials.
+- Support expiry and revocation checks where the provider offers them.
+- Provide an incident checklist: stop exposure, revoke/rotate, identify affected systems, inspect access logs, remove exposed copies where feasible, notify affected owners and record remediation.
+- Never claim a leaked secret is safe because a repository was made private or a commit was deleted.
+
+### SEC-SECRET-07: Verification
+Required tests before secrets support is released:
+1. Canary credentials never appear in stdout, stderr, logs, traces, debugger views, crash reports or telemetry.
+2. Unapproved programs cannot request or read secrets.
+3. A program granted one secret cannot enumerate or read other secret names.
+4. Secret access cannot be escalated through imports, aliases, string formatting, reflection or AI tooling.
+5. Secret-bearing values remain redacted through concatenation, collections, exceptions and serialization.
+6. CI scanning detects seeded fake credentials and blocks release according to policy.
+7. Rotation and revocation behaviour is tested.
+8. Backup, restore and key-recovery procedures are reviewed if a vault is introduced.
+
+A test suite can demonstrate tested cases, not guarantee that no secret leak is possible. Independent review is required before production claims.
+
+### Secret handling lifecycle
+
+| Stage | Required protection |
+|---|---|
+| Creation | Generate credentials with the issuing provider; avoid manual reuse |
+| Storage | OS keychain, CI secret store or managed secrets manager |
+| Access | Explicit, scoped, least-privilege capability |
+| Use | Isolated process; secret-typed values; no implicit display |
+| Transmission | TLS, destination allowlist, no URL/query leakage |
+| Logging | Redaction before data reaches logs or telemetry |
+| Rotation | Short-lived credentials and documented replacement |
+| Revocation | Immediate provider-side invalidation and incident review |
+| Disposal | Remove cached copies; clear buffers where practical; respect backup retention |
+
