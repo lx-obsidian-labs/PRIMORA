@@ -140,3 +140,46 @@ A feature is not done merely because it compiles. It must pass:
 - How should optional type annotations be introduced?
 - Which functions and data structures belong in the core library?
 - How should text and node-based programming map to the same intermediate representation?
+
+
+## 9. Security and safety requirements
+
+Security requirements are release gates, not optional future enhancements. The detailed threat model and verification plan are maintained in [the PRIMORA security model](../security/SECURITY_MODEL.md).
+
+### Language and runtime
+- The runtime MUST NOT evaluate PRIMORA expressions through Python `eval`, `exec`, shell evaluation or dynamic host-language compilation.
+- The runtime MUST use a PRIMORA-defined parser and evaluator with an explicit grammar, typed values and deterministic semantics.
+- The runtime MUST reject unsupported syntax and host-object access before execution.
+- The runtime MUST enforce source, token, nesting, execution, time, memory, input, output and collection limits.
+- Untrusted programs MUST execute in a separate low-privilege process or stronger OS sandbox. Language-level restrictions alone are not a sandbox.
+- If the required isolation is unavailable, execution of untrusted code MUST be refused rather than downgraded silently.
+
+### Effects and permissions
+- Console input/output may be available in the beginner runner with bounded input/output.
+- Filesystem, network, process, environment, device and destructive operations MUST require explicit, scoped capabilities.
+- Imports MUST NOT trigger hidden external effects.
+- No program may inherit ambient access to credentials or unrestricted host resources.
+- AI-generated code MUST NOT execute, install dependencies or gain permissions without explicit user approval.
+
+### Supply chain and maintenance
+- Dependencies MUST be pinned and integrity-verified.
+- Package install scripts MUST be disabled by default.
+- Releases MUST record component provenance.
+- CI MUST run semantic, adversarial, fuzz, resource-limit and dependency checks appropriate to the maturity of the runtime.
+- A vulnerability reporting and response process MUST exist before production release.
+
+### Security acceptance gates
+A release MUST state its trust boundary and maturity. Passing tests does not prove security. No claim of safe untrusted-code execution is allowed until process isolation, capability enforcement, resource limits and adversarial verification have been implemented and reviewed.
+
+## 10. Research integrity requirements
+
+Research and theory claims follow [the PRIMORA research integrity protocol](../research/RESEARCH_INTEGRITY_PROTOCOL.md).
+
+- Every hypothesis MUST be falsifiable and have explicit definitions, assumptions and a plausible null hypothesis.
+- Mathematical proof MUST be distinguished from finite computational testing.
+- Experiments MUST preserve source commit, configuration, dependencies, dataset provenance, seeds, metrics and raw results.
+- Exploratory and confirmatory analysis MUST be labelled separately.
+- Negative results, counterexamples and failed runs MUST be retained.
+- Prime-based mechanisms MUST be compared with conventional baselines and subjected to ablation tests.
+- AI output MUST be independently verified and MUST NOT be treated as proof or an authoritative citation.
+- Claims MUST state limitations and MUST NOT exceed the evidence.
