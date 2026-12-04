@@ -1,10 +1,12 @@
 """Command-line interface for the PRIMORA language prototype."""
 from __future__ import annotations
 import argparse
+import json
 import sys
 from pathlib import Path
 from language.ast_runtime import PrimoraRuntimeError, execute
 from language.parser import ParseError, parse
+from language.web_renderer import build_static_site
 from . import __version__
 
 def _read_source(filename: str) -> str:
@@ -24,11 +26,38 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("file", help="path to a .pri source file")
     check_parser = commands.add_parser("check", help="check .pri syntax without executing it")
     check_parser.add_argument("file", help="path to a .pri source file")
+    web_parser = commands.add_parser("build-web", help="build a static site from Web Document IR JSON (temporary authoring interface)")
+    web_parser.add_argument("file", help="path to a Web Document IR .json file")
+    web_parser.add_argument("--out", default="dist", help="output directory (default: dist)")
+    web_parser.add_argument("--assets-dir", help="directory containing local image assets")
+    web_parser.add_argument("--asset-manifest", help="JSON map of logical asset IDs to relative asset paths")
     args = parser.parse_args(argv)
     if args.command is None:
         parser.print_help()
         return 0
     try:
+        if args.command == "build-web":
+            source_path = Path(args.file)
+            try:
+                raw = source_path.read_text(encoding="utf-8")
+            except (OSError, UnicodeError) as exc:
+                raise ValueError(f"Cannot read '{args.file}': {exc}") from None
+            if len(raw) > 5_000_000:
+                raise ValueError("Web Document IR file exceeds the 5 MB limit.")
+            document = json.loads(raw)
+            asset_manifest = None
+            if args.asset_manifest:
+                manifest_path = Path(args.asset_manifest)
+                manifest_text = manifest_path.read_text(encoding="utf-8")
+                if len(manifest_text) > 1_000_000:
+                    raise ValueError("Asset manifest exceeds the 1 MB limit.")
+                asset_manifest = json.loads(manifest_text)
+                if not isinstance(asset_manifest, dict):
+                    raise ValueError("Asset manifest must be a JSON object.")
+            result = build_static_site(document, args.out, asset_manifest=asset_manifest, assets_dir=args.assets_dir)
+            print(f"Built {result['pages']} pages into {args.out}")
+            print(f"Generated {len(result['files'])} site files and {len(result['assets'])} assets.")
+            return 0
         program = parse(_read_source(args.file))
         if args.command == "check":
             print(f"OK: {args.file} is valid PRIMORA syntax.")
