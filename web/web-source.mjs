@@ -95,11 +95,11 @@ export function parseWebSource(source) {
         m=match(text,`^image\\s+([A-Za-z][A-Za-z0-9_-]*)\\s+alt\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write image asset_id alt "Description".`);
         n={kind:"Image",asset:m[1],alt:str(m[2],line),decorative:false,line};
       } else throw new WebSourceError(`Line ${line}: unknown or misplaced website instruction '${text}'.`);
-      if(["Site","Theme","Page","Section","Container","Grid","Card","Header","Navigation","Footer"].includes(n.kind)) {
+      if(["Site","Theme","Page","ComponentDefinition","Section","Container","Grid","Card","Header","Navigation","Footer"].includes(n.kind)) {
         if(i>=lines.length || lines[i].text.toLowerCase()!=="end") throw new WebSourceError(`Line ${line}: this '${word}' block needs 'end'.`);
         i++;
       }
-      if(["Site","Theme","Page","Section","Container","Grid","Card","Header","Navigation","Footer"].includes(n.kind)) n.line=line;
+      if(["Site","Theme","Page","ComponentDefinition","Section","Container","Grid","Card","Header","Navigation","Footer"].includes(n.kind)) n.line=line;
       out.push(n);
     }
     return out;
