@@ -188,9 +188,14 @@ class _ExpressionParser:
         else:
             raise ParseError(f"Line {self.line}, column {self.base_column + first.start + 1}: expected a value or expression.")
 
+        compared = False
         while self.current().kind == "operator" and self.current().value in _PRECEDENCE:
             operator = self.current()
             precedence = _PRECEDENCE[operator.value]
+            if precedence == 3 and compared:
+                raise ParseError(f"Line {self.line}, column {self.base_column + operator.start + 1}: chained comparisons are not supported.")
+            if precedence == 3:
+                compared = True
             if precedence < minimum:
                 break
             self.take()
@@ -290,9 +295,7 @@ class PrimoraParser:
                 match = re.fullmatch(r"set\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)", text, re.IGNORECASE)
                 if not match:
                     raise ParseError(f"Line {line.number}: write this as 'set name to value'.")
-                expr_start = text.lower().find("to") + 2
-                while expr_start < len(text) and text[expr_start].isspace():
-                    expr_start += 1
+                expr_start = match.start(2)
                 expr = _ExpressionParser(match.group(2), line.number, indent + expr_start).parse()
                 nodes.append(_node("Set", line.number, start, len(line.raw.rstrip()), target=match.group(1), value=expr))
             elif text.lower().startswith("ask "):
