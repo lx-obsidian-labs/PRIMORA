@@ -31,6 +31,8 @@ BLOCK_FIELDS = {
     "Header": {"kind", "brand", "children"},
     "Navigation": {"kind", "label", "children"},
     "Footer": {"kind", "children"},
+    "Quote": {"kind", "text", "citation"}, "List": {"kind", "ordered", "items"},
+    "Divider": {"kind"}, "Badge": {"kind", "label", "variant"},
 }
 REQUIRED = {
     "Section": {"kind", "children"}, "Container": {"kind", "children"},
@@ -40,6 +42,8 @@ REQUIRED = {
     "Image": {"kind", "asset", "decorative"}, "Card": {"kind", "title", "children"},
     "Header": {"kind", "brand", "children"}, "Navigation": {"kind", "label", "children"},
     "Footer": {"kind", "children"},
+    "Quote": {"kind", "text"}, "List": {"kind", "items"},
+    "Divider": {"kind"}, "Badge": {"kind", "label"},
 }
 
 
@@ -119,6 +123,22 @@ def _validate_block(block: Any, path: str, depth: int, state: dict[str, int]) ->
         _fail(path + ".width", "unsupported container width")
     elif kind == "Heading":
         return
+    if kind == "Quote":
+        _text(block["text"], path + ".text", 1, 5000)
+        if "citation" in block:
+            _text(block["citation"], path + ".citation", 0, 300)
+    elif kind == "List":
+        if type(block.get("ordered", False)) is not bool:
+            _fail(path + ".ordered", "must be a boolean")
+        items = block["items"]
+        if not isinstance(items, list) or not 1 <= len(items) <= 100:
+            _fail(path + ".items", "expected 1..100 list items")
+        for index, item in enumerate(items):
+            _text(item, path + ".items[" + str(index) + "]", 1, 1000)
+    elif kind == "Badge":
+        _text(block["label"], path + ".label", 1, 80)
+        if block.get("variant", "neutral") not in {"neutral", "success", "warning", "info"}:
+            _fail(path + ".variant", "unsupported badge variant")
     if kind in {"Section", "Navigation"} and "label" in block:
         _text(block["label"], path + ".label", 1, 100)
     if kind == "Header":
