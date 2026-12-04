@@ -45,6 +45,8 @@ pri build-web examples/shoe-store/sole-district.pri --out dist
 - `theme "streetwear|minimal|studio"` — selects a built-in design-token preset.
 - `color token "#RRGGBB"` — overrides a colour token inside a theme.
 - `page "Title" at "/route"` — declares a page and its route.
+- `description "Summary"` — sets the page's search-result description (optional; first text block remains the fallback).
+- `canonical "https://example.com/route"` — sets an absolute canonical URL (optional).
 - `header "Brand"`, `nav ["Accessible label"]`, `footer` — site chrome.
 - `section "Label"`, `container [narrow|standard|wide|full]`, `grid [min 16rem]`, `card "Title"` — layout and grouping.
 - `heading 1..6 "Text"`, `text "Text"`, `link "Label" to "/route"`, `button "Label" to "/route" [primary|secondary|text]`.
