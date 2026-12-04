@@ -279,7 +279,7 @@ class PrimoraParser:
                 match = re.fullmatch(r"repeat\s+(.+)\s+times", text, re.IGNORECASE)
                 if not match:
                     raise ParseError(f"Line {line.number}: write this as 'repeat number times'.")
-                count_start = text.lower().find(match.group(1).lower())
+                count_start = match.start(1)
                 count = _ExpressionParser(match.group(1), line.number, indent + count_start).parse()
                 body = self._block({"end"}, depth + 1)
                 self._expect_end(line.number, "repeat")
