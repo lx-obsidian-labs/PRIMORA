@@ -30,6 +30,22 @@ class WebRendererTests(unittest.TestCase):
             self.assertTrue((output / "styles.css").exists())
             self.assertTrue((output / "sitemap.xml").exists())
 
+    def test_renders_rich_content_nodes(self):
+        self.document["site"]["pages"][0]["blocks"].extend([
+            {"kind": "Quote", "text": "Comfort first.", "citation": "Our promise"},
+            {"kind": "List", "ordered": True, "items": ["Cushioned sole", "Breathable upper"]},
+            {"kind": "Divider"}, {"kind": "Badge", "label": "New arrival", "variant": "success"}
+        ])
+        with tempfile.TemporaryDirectory() as temp:
+            assets = Path(temp) / "assets"; assets.mkdir(); (assets / "hero.webp").write_bytes(b"fake")
+            output = Path(temp) / "dist"
+            build_static_site(self.document, output, asset_manifest={"studio-hero": "hero.webp"}, assets_dir=assets)
+            rendered = (output / "index.html").read_text(encoding="utf-8")
+            self.assertIn("<blockquote>", rendered)
+            self.assertIn('<ol class="content-list">', rendered)
+            self.assertIn("New arrival", rendered)
+            self.assertIn('<hr class="divider">', rendered)
+
     def test_escapes_text_and_rejects_unresolved_internal_routes(self):
         self.document["site"]["pages"][0]["blocks"].append({"kind": "Heading", "level": 2, "text": "<script>alert(1)</script>"})
         with tempfile.TemporaryDirectory() as temp:
