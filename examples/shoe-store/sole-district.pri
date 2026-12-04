@@ -14,10 +14,10 @@ site "SOLE DISTRICT"
         end
     end
 
-    component "StoreFooter" (brand, tagline, contact_route)
+    component "StoreFooter" (brand, tagline, action_label, action_route)
         footer
             text "{{brand}} - {{tagline}}"
-            link "Contact us" to "{{contact_route}}"
+            link "{{action_label}}" to "{{action_route}}"
         end
     end
     page "Home" at "/"
@@ -47,7 +47,7 @@ site "SOLE DISTRICT"
             end
         end
 
-        use "StoreFooter" brand "SOLE DISTRICT" tagline "Find your pace. © 2026." contact_route "/contact"
+        use "StoreFooter" brand "SOLE DISTRICT" tagline "Find your pace. © 2026." action_label "Contact us" action_route "/contact"
     end
 
     page "Shop" at "/shop"
@@ -76,7 +76,7 @@ site "SOLE DISTRICT"
                 end
             end
         end
-        use "StoreFooter" brand "SOLE DISTRICT" tagline "Sample prices only. Confirm actual inventory and prices." contact_route "/"
+        use "StoreFooter" brand "SOLE DISTRICT" tagline "Sample prices only. Confirm actual inventory and prices." action_label "Back home" action_route "/"
     end
 
     page "Contact" at "/contact"
@@ -89,6 +89,6 @@ site "SOLE DISTRICT"
                 button "Email the store" to "mailto:hello@example.com"
             end
         end
-        use "StoreFooter" brand "SOLE DISTRICT" tagline "Find your pace." contact_route "/shop"
+        use "StoreFooter" brand "SOLE DISTRICT" tagline "Find your pace." action_label "Browse shoes" action_route "/shop"
     end
 end
