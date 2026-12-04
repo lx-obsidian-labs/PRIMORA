@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lxobsidianportal.co.za/primora/web-document-ir-v1.schema.json",
+  "title": "PRIMORA Web Document IR v1",
+  "description": "Validated semantic website document consumed by the static renderer.",
+  "type": "object",
+  "required": ["kind", "version", "site"],
+  "properties": {
+    "kind": { "const": "WebSite" },
+    "version": { "const": "1" },
+    "site": { "$ref": "#/$defs/site" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "token": { "type": "string", "maxLength": 200, "pattern": "^[^;{}<>]*$" },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "colors": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "$ref": "#/$defs/token" }, "maxProperties": 40 },
+        "fonts": { "type": "object", "propertyNames": { "pattern": "^(body|heading|mono)$" }, "additionalProperties": { "$ref": "#/$defs/token" } },
+        "spacing": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9.]+(px|rem|em)$" } },
+        "radius": { "type": "object", "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" }, "additionalProperties": { "type": "string", "pattern": "^[0-9.]+(px|rem|em)$" } }
+      },
+      "additionalProperties": false
+    },
+    "site": {
+      "type": "object",
+      "required": ["name", "basePath", "defaultLocale", "theme", "pages"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "basePath": { "type": "string", "pattern": "^/" },
+        "defaultLocale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "pages": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/page" } }
+      },
+      "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "required": ["route", "title", "blocks"],
+      "properties": {
+        "route": { "type": "string", "pattern": "^/(?:[a-zA-Z0-9._~/-]*)$", "maxLength": 240 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 320 },
+        "canonicalUrl": { "type": "string", "maxLength": 2048 },
+        "blocks": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/block" } }
+      },
+      "additionalProperties": false
+    },
+    "baseBlock": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "type": "string" } }
+    },
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/section" }, { "$ref": "#/$defs/container" },
+        { "$ref": "#/$defs/stack" }, { "$ref": "#/$defs/grid" },
+        { "$ref": "#/$defs/heading" }, { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/link" }, { "$ref": "#/$defs/button" },
+        { "$ref": "#/$defs/image" }, { "$ref": "#/$defs/card" },
+        { "$ref": "#/$defs/header" }, { "$ref": "#/$defs/navigation" },
+        { "$ref": "#/$defs/footer" }
+      ]
+    },
+    "children": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/block" } },
+    "section": { "type": "object", "required": ["kind", "children"], "properties": { "kind": { "const": "Section" }, "label": { "type": "string", "maxLength": 100 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "container": { "type": "object", "required": ["kind", "children"], "properties": { "kind": { "const": "Container" }, "width": { "enum": ["narrow", "standard", "wide", "full"] }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "stack": { "type": "object", "required": ["kind", "direction", "children"], "properties": { "kind": { "const": "Stack" }, "direction": { "enum": ["vertical", "horizontal"] }, "gap": { "type": "string", "maxLength": 40 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "grid": { "type": "object", "required": ["kind", "minItemWidth", "children"], "properties": { "kind": { "const": "Grid" }, "minItemWidth": { "type": "string", "pattern": "^[0-9.]+(px|rem)$" }, "gap": { "type": "string", "maxLength": 40 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "heading": { "type": "object", "required": ["kind", "level", "text"], "properties": { "kind": { "const": "Heading" }, "level": { "type": "integer", "minimum": 1, "maximum": 6 }, "text": { "type": "string", "minLength": 1, "maxLength": 2000 } }, "additionalProperties": false },
+    "text": { "type": "object", "required": ["kind", "text"], "properties": { "kind": { "const": "Text" }, "text": { "type": "string", "maxLength": 10000 } }, "additionalProperties": false },
+    "link": { "type": "object", "required": ["kind", "label", "to"], "properties": { "kind": { "const": "Link" }, "label": { "type": "string", "minLength": 1, "maxLength": 200 }, "to": { "type": "string", "maxLength": 2048 } }, "additionalProperties": false },
+    "button": { "type": "object", "required": ["kind", "label", "to"], "properties": { "kind": { "const": "Button" }, "label": { "type": "string", "minLength": 1, "maxLength": 200 }, "to": { "type": "string", "maxLength": 2048 }, "variant": { "enum": ["primary", "secondary", "text"] } }, "additionalProperties": false },
+    "image": { "type": "object", "required": ["kind", "asset", "decorative"], "properties": { "kind": { "const": "Image" }, "asset": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" }, "alt": { "type": "string", "maxLength": 500 }, "decorative": { "type": "boolean" }, "width": { "type": "integer", "minimum": 1, "maximum": 10000 }, "height": { "type": "integer", "minimum": 1, "maximum": 10000 } }, "additionalProperties": false },
+    "card": { "type": "object", "required": ["kind", "title", "children"], "properties": { "kind": { "const": "Card" }, "title": { "type": "string", "minLength": 1, "maxLength": 200 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "header": { "type": "object", "required": ["kind", "brand", "children"], "properties": { "kind": { "const": "Header" }, "brand": { "type": "string", "minLength": 1, "maxLength": 120 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "navigation": { "type": "object", "required": ["kind", "label", "children"], "properties": { "kind": { "const": "Navigation" }, "label": { "type": "string", "minLength": 1, "maxLength": 100 }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false },
+    "footer": { "type": "object", "required": ["kind", "children"], "properties": { "kind": { "const": "Footer" }, "children": { "$ref": "#/$defs/children" } }, "additionalProperties": false }
+  }
+}
