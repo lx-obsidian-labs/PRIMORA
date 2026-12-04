@@ -118,5 +118,55 @@ class WebSourceTests(unittest.TestCase):
         with self.assertRaisesRegex(WebSourceError, "absolute HTTP"):
             parse_web_source(source)
 
+    def test_parameterized_components_expand_into_web_ir(self):
+        source = """site "Component Shop"
+    component "StoreHeader" (brand, shop_route)
+        header "{{brand}}"
+            nav
+                link "Shop" to "{{shop_route}}"
+            end
+        end
+    end
+    page "Home" at "/"
+        use "StoreHeader" brand "SOLE DISTRICT" shop_route "/shop"
+        heading 1 "Welcome"
+    end
+    page "Shop" at "/shop"
+        heading 1 "Shoes"
+    end
+end"""
+        document = website_ast_to_ir(parse_web_source(source))
+        header = document["site"]["pages"][0]["blocks"][0]
+        self.assertEqual(header["kind"], "Header")
+        self.assertEqual(header["brand"], "SOLE DISTRICT")
+        self.assertEqual(header["children"][0]["children"][0]["to"], "/shop")
+
+    def test_component_properties_are_required_and_exact(self):
+        source = """site "Component Shop"
+    component "Greeting" (name)
+        heading 1 "Hello {{name}}"
+    end
+    page "Home" at "/"
+        use "Greeting" wrong "World"
+    end
+end"""
+        with self.assertRaisesRegex(WebSourceError, "properties mismatch"):
+            parse_web_source(source)
+
+    def test_unknown_component_is_rejected(self):
+        with self.assertRaisesRegex(WebSourceError, "unknown component"):
+            parse_web_source('site "X"\\n page "Home" at "/"\\n use "Missing"\\n end\\nend')
+
+    def test_component_placeholders_must_be_defined(self):
+        source = """site "Component Shop"
+    component "Greeting" (name)
+        heading 1 "Hello {{missing}}"
+    end
+    page "Home" at "/"
+        use "Greeting" name "World"
+    end
+end"""
+        with self.assertRaisesRegex(WebSourceError, "missing component property"):
+            website_ast_to_ir(parse_web_source(source))
 if __name__ == "__main__":
     unittest.main()
