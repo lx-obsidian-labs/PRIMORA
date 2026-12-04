@@ -126,7 +126,12 @@ def parse_web_source(source: str) -> dict[str, Any]:
             if word == "color" and context == "theme":
                 m = re.fullmatch(rf'color\s+({_IDENT})\s+({_STRING})', text, re.I)
                 if not m: raise WebSourceError(f"Line {line_no}: write color primary \"#D6FF3F\".")
-                result.append({"kind": "Color", "name": m.group(1), "value": _string(m.group(2), line_no), "line": line_no})
+                token, value = m.group(1), _string(m.group(2), line_no)
+                if token not in {"primary", "background", "surface", "text", "muted", "border"}:
+                    raise WebSourceError(f"Line {line_no}: unknown color token {token!r}.")
+                if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+                    raise WebSourceError(f"Line {line_no}: color values must use #RRGGBB format.")
+                result.append({"kind": "Color", "name": token, "value": value, "line": line_no})
                 continue
             if word == "heading" and context not in {"site", "theme", "header", "nav", "footer"}:
                 m = re.fullmatch(rf'heading\s+([1-6])\s+({_STRING})', text, re.I)
@@ -167,6 +172,20 @@ def parse_web_source(source: str) -> dict[str, Any]:
     pages = [n for n in site["children"] if n["kind"] == "Page"]
     if len(themes) > 1: raise WebSourceError("A site may define only one theme block.")
     if not 1 <= len(pages) <= 100: raise WebSourceError("A site must define between 1 and 100 pages.")
+    routes = [page["route"] for page in pages]
+    for page in pages:
+        route = page["route"]
+        if route != "/" and not re.fullmatch(r"/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*", route):
+            raise WebSourceError(f"Line {page['line']}: route must use lowercase URL-safe path segments, e.g. /about-us.")
+    if len(set(routes)) != len(routes):
+        raise WebSourceError("Page routes must be unique.")
+    def validate_targets(nodes: list[dict[str, Any]]) -> None:
+        for node in nodes:
+            if node["kind"] in {"Link", "Button"} and node["to"] not in routes:
+                raise WebSourceError(f"Line {node['line']}: link target {node['to']!r} does not match a page route.")
+            validate_targets(node.get("children", []))
+    for page in pages:
+        validate_targets(page["children"])
     ast = {"kind": "WebsiteProgram", "version": "2", "body": site}
     return ast
 
