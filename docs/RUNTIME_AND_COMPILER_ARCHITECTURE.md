@@ -52,7 +52,7 @@ Token representation may differ internally between implementations. The canonica
 Parsing should be a pure transformation where practical: source plus language version yields AST or diagnostics, with no I/O or ambient environment access.
 
 ### AST validation
-Validate schema version, known node kinds, allowed fields, source spans, identifiers, operators, node depth, node count and child structure. JSON Schema validates shape; semantic checks still require code.
+Validate schema version, known node kinds, exact allowed fields, source spans, identifiers, operators, node depth, node count and child structure. The Python and JavaScript AST runtime prototypes now perform these checks before execution, with a 64-level nesting cap and 10,000-node cap. JSON Schema validates shape; semantic checks still require code.
 
 ### Semantic analysis
 Resolve names, validate types where possible, identify errors and prepare execution. For the initial subset, keep this small. Analysis must not execute the program or trigger effects.
