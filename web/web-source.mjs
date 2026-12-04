@@ -129,6 +129,7 @@ export function parseWebSource(source) {
   }
   function collectSlots(nodes,found=[]){for(const node of nodes){if(node.kind==="ComponentSlot")found.push(node.name);collectSlots(node.children||[],found);}return found;}
   for(const definition of components){const declared=collectSlots(definition.children);if(new Set(declared).size!==declared.length)throw new WebSourceError("Component "+definition.name+" declares duplicate slots.");}
+  for(const page of pages)if(collectSlots(page.children).length)throw new WebSourceError("Line "+page.line+": slots may only be declared inside components.");
   for(const page of pages)for(const use of page.children.filter(x=>x.kind==="ComponentUse")){const declared=new Set(collectSlots(componentMap.get(use.name).children)),fills=use.children.map(x=>x.name);if(new Set(fills).size!==fills.length)throw new WebSourceError("Line "+use.line+": duplicate slot fill.");const unknown=fills.filter(x=>!declared.has(x));if(unknown.length)throw new WebSourceError("Line "+use.line+": component "+use.name+" has no slot(s) "+unknown+".");}
   if(themes.length>1) throw new WebSourceError("A site may define only one theme block.");
   if(pages.length<1 || pages.length>100) throw new WebSourceError("A site must define between 1 and 100 pages.");
