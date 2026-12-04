@@ -137,6 +137,89 @@ function evaluate(expr, variables) {
   return result;
 }
 
+
+const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const BINARY = new Set(["+", "-", "*", "/", "//", "%", "==", "!=", ">", ">=", "<", "<=", "and", "or"]);
+const STATEMENT_FIELDS = {
+  Show: ["kind", "span", "value"], Ask: ["kind", "span", "prompt", "target"],
+  Set: ["kind", "span", "target", "value"], If: ["kind", "span", "condition", "then", "else"],
+  Repeat: ["kind", "span", "count", "body"],
+};
+const EXPRESSION_FIELDS = {
+  Literal: ["kind", "span", "value"], Identifier: ["kind", "span", "name"],
+  UnaryExpression: ["kind", "span", "operator", "operand"],
+  BinaryExpression: ["kind", "span", "operator", "left", "right"],
+};
+function exactFields(node, fields) {
+  return node && typeof node === "object" && !Array.isArray(node) &&
+    Object.keys(node).length === fields.length && fields.every(key => Object.hasOwn(node, key));
+}
+function validPosition(pos) {
+  return exactFields(pos, ["line", "column"]) && Number.isInteger(pos.line) && pos.line >= 1 &&
+    Number.isInteger(pos.column) && pos.column >= 1;
+}
+function validateSpan(node) {
+  if (!exactFields(node.span, ["start", "end"]) || !validPosition(node.span.start) || !validPosition(node.span.end))
+    fail("AST node has an invalid source span.");
+  const a = node.span.start, b = node.span.end;
+  if (b.line < a.line || (b.line === a.line && b.column < a.column))
+    fail("AST source span ends before it starts.");
+}
+function validateExpression(node, state, depth) {
+  if (depth > 64) fail("AST nesting exceeds 64 levels.");
+  if (++state.nodes > 10000) fail("AST contains more than 10,000 nodes.");
+  if (!node || typeof node !== "object" || Array.isArray(node)) fail("Expression must be an AST object.");
+  const fields = EXPRESSION_FIELDS[node.kind];
+  if (!fields || !exactFields(node, fields)) fail("Expression node has an unknown kind or invalid fields.", node);
+  validateSpan(node);
+  if (node.kind === "Literal") {
+    if (!(typeof node.value === "string" || typeof node.value === "boolean" || isNumber(node.value)))
+      fail("AST literal must be text, a boolean or a finite number.", node);
+    if (typeof node.value === "string" && node.value.length > 50000) fail("AST text literal exceeds 50,000 characters.", node);
+  } else if (node.kind === "Identifier") {
+    if (typeof node.name !== "string" || !IDENT.test(node.name)) fail("AST identifier is invalid.", node);
+  } else if (node.kind === "UnaryExpression") {
+    if (!["+", "-", "not"].includes(node.operator)) fail("AST unary operator is unsupported.", node);
+    validateExpression(node.operand, state, depth + 1);
+  } else {
+    if (!BINARY.has(node.operator)) fail("AST binary operator is unsupported.", node);
+    validateExpression(node.left, state, depth + 1);
+    validateExpression(node.right, state, depth + 1);
+  }
+}
+function validateStatements(nodes, state, depth) {
+  if (depth > 64) fail("AST nesting exceeds 64 levels.");
+  if (!Array.isArray(nodes)) fail("AST statement block must be an array.");
+  for (const node of nodes) {
+    if (++state.nodes > 10000) fail("AST contains more than 10,000 nodes.");
+    if (!node || typeof node !== "object" || Array.isArray(node)) fail("Statement must be an AST object.");
+    const fields = STATEMENT_FIELDS[node.kind];
+    if (!fields || !exactFields(node, fields)) fail("Statement node has an unknown kind or invalid fields.", node);
+    validateSpan(node);
+    if (node.kind === "Show") validateExpression(node.value, state, depth + 1);
+    else if (node.kind === "Ask") {
+      if (typeof node.prompt !== "string" || node.prompt.length > 50000) fail("Ask prompt must be text of at most 50,000 characters.", node);
+      if (typeof node.target !== "string" || !IDENT.test(node.target)) fail("Ask target identifier is invalid.", node);
+    } else if (node.kind === "Set") {
+      if (typeof node.target !== "string" || !IDENT.test(node.target)) fail("Set target identifier is invalid.", node);
+      validateExpression(node.value, state, depth + 1);
+    } else if (node.kind === "If") {
+      validateExpression(node.condition, state, depth + 1);
+      validateStatements(node.then, state, depth + 1);
+      validateStatements(node.else, state, depth + 1);
+    } else {
+      validateExpression(node.count, state, depth + 1);
+      validateStatements(node.body, state, depth + 1);
+    }
+  }
+}
+function validateProgram(program) {
+  if (!exactFields(program, ["kind", "version", "span", "body"]) ||
+      program.kind !== "Program" || program.version !== "1")
+    fail("Expected a canonical PRIMORA AST v1 Program with exact fields.");
+  validateSpan(program);
+  validateStatements(program.body, { nodes: 0 }, 0);
+}
 export function execute(program, inputs = [], options = {}) {
   validateProgram(program);
   const output = [], variables = Object.create(null);
