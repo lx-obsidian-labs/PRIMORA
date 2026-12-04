@@ -1,4 +1,5 @@
-import { execute, PrimoraError } from "./engine.mjs";
+import { parse, PrimoraParseError } from "./parser.mjs";
+import { execute, PrimoraRuntimeError } from "./ast-runtime.mjs";
 (()=>{"use strict";
 const $=s=>document.querySelector(s), editor=$("#editor"), output=$("#output"), status=$("#status"), hi=$("#highlight"), file=$("#file-name"), runBtn=$("#run");
 const starter='show "Hello, world!"\n\nask "What is your name?" and save as name\nshow "Welcome to PRIMORA, " + name\n\nset score to 10\nif score is at least 10\n    show "You are ready for your first program."\nelse\n    show "Keep practising."\nend\n\nrepeat 3 times\n    show "One small step at a time."\nend\n';
@@ -6,7 +7,7 @@ editor.value=starter;
 const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function paint(){let s=editor.value,p=/(\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|(#.*$)|\b(show|ask|save|as|set|to|if|else|end|repeat|times|and|or|not|is|at|least|most|greater|than|less|true|false)\b|\b\d+(?:\.\d+)?\b/gim,m,last=0,h="";while((m=p.exec(s))){h+=esc(s.slice(last,m.index));let c=m[1]?"str":m[2]?"comment":/^(true|false)$/i.test(m[3]||"")?"bool":/^\d/.test(m[0])?"num":"kw";h+='<span class="tok-'+c+'">'+esc(m[0])+"</span>";last=p.lastIndex;}hi.innerHTML=h+esc(s.slice(last))+"\n";}
 editor.addEventListener("input",()=>{paint();status.textContent="Unsaved changes";});editor.addEventListener("scroll",()=>{hi.scrollTop=editor.scrollTop;hi.scrollLeft=editor.scrollLeft;});paint();
-function runProgram(){runBtn.disabled=true;output.textContent="";try{let result=execute(editor.value,q=>window.prompt(q));output.textContent=result.output.length?result.output.join("\n"):"Program finished without displaying output.";status.textContent="Finished successfully";status.dataset.kind="success";}catch(e){output.textContent=(e instanceof PrimoraError?"PRIMORA error: ":"Unexpected error: ")+e.message;status.textContent="Program stopped";status.dataset.kind="error";}finally{runBtn.disabled=false;}}
+function runProgram(){runBtn.disabled=true;output.textContent="";try{const ast=parse(editor.value);const result=execute(ast,q=>window.prompt(q));output.textContent=result.output.length?result.output.join("\n"):"Program finished without displaying output.";status.textContent="Finished successfully";status.dataset.kind="success";}catch(e){const known=e instanceof PrimoraParseError||e instanceof PrimoraRuntimeError;output.textContent=(known?"PRIMORA error: ":"Unexpected error: ")+e.message;status.textContent="Program stopped";status.dataset.kind="error";}finally{runBtn.disabled=false;}}
 runBtn.addEventListener("click",runProgram);
 $("#reset").addEventListener("click",()=>{editor.value=starter;file.textContent="untitled.pri";paint();output.textContent="Ready when you are.";status.textContent="Example restored";});
 $("#download").addEventListener("click",()=>{let u=URL.createObjectURL(new Blob([editor.value],{type:"text/plain;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download=file.textContent.endsWith(".pri")?file.textContent:"program.pri";a.click();URL.revokeObjectURL(u);});
