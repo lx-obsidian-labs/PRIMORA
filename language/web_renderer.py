@@ -191,9 +191,10 @@ def build_static_site(document: dict, output_dir: str | Path, *, asset_manifest:
         css_href = _esc(prefix + "styles.css")
         title = _esc(page["title"])
         description = f'<meta name="description" content="{_esc(page["description"])}">' if page.get("description") else ""
+        social = f'<meta property="og:title" content="{title}"><meta property="og:description" content="{_esc(page["description"])}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary">' if page.get("description") else ""
         canonical = f'<link rel="canonical" href="{_esc(page["canonicalUrl"])}">' if page.get("canonicalUrl") else ""
         body = "".join(_render_block(block, routes, base_path, copied_assets) for block in page["blocks"])
-        html_doc = f'<!doctype html>\n<html lang="{_esc(site["defaultLocale"])}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0f"><title>{title}</title>{description}{canonical}<link rel="stylesheet" href="{css_href}"></head><body><main>{body}</main></body></html>\n'
+        html_doc = f'<!doctype html>\n<html lang="{_esc(site["defaultLocale"])}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0b0f"><title>{title}</title>{description}{social}{canonical}<link rel="stylesheet" href="{css_href}"></head><body><main>{body}</main></body></html>\n'
         target.write_text(html_doc, encoding="utf-8")
         generated.append(relative_file)
     sitemap_urls = []
