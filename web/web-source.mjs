@@ -31,30 +31,73 @@ export function parseWebSource(source) {
         const children=parseBlock("theme",depth+1), tokens=structuredClone(presets[preset]);
         for(const c of children){if(c.kind!=="Color") throw new WebSourceError(`Line ${c.line}: only color tokens are allowed inside theme.`);tokens.colors[c.name]=c.value;}
         n={kind:"Theme",preset,tokens,children:[]};
+      } else if(word==="component" && context==="site") {
+        m=match(text,`^component\\s+(${quoted})(?:\\s*\\(([^)]*)\\))?// Native PRIMORA website source parser. Emits WebsiteProgram AST v2.
+export class WebSourceError extends Error {}
+const presets = {
+  streetwear: { colors: { primary: "#D6FF3F", background: "#10110E", surface: "#1B1D18", text: "#F5F5EF", muted: "#B4B8AA", border: "#34382D" }, fonts: { body: "Arial, sans-serif", heading: "Arial, sans-serif" }, spacing: { section: "5rem" }, radius: { card: "1.25rem" } },
+  minimal: { colors: { primary: "#222222", background: "#FFFFFF", surface: "#F5F5F5", text: "#171717", muted: "#666666", border: "#DDDDDD" }, fonts: { body: "Arial, sans-serif", heading: "Arial, sans-serif" }, spacing: { section: "4rem" }, radius: { card: "0.5rem" } },
+  studio: { colors: { primary: "#2E6BFF", background: "#0B0B0F", surface: "#171923", text: "#F7F8FA", muted: "#A7ADBA", border: "#303544" }, fonts: { body: "Arial, sans-serif", heading: "Arial, sans-serif" }, spacing: { section: "5rem" }, radius: { card: "1rem" } },
+};
+const quoted = '"(?:\\\\.|[^"\\\\])*"';
+function str(raw, line) { try { const v = JSON.parse(raw); if (typeof v !== "string") throw 0; return v; } catch { throw new WebSourceError(`Line ${line}: invalid quoted string.`); } }
+function match(line, pattern) { return line.match(new RegExp(pattern, "i")); }
+export function parseWebSource(source) {
+  if (typeof source !== "string") throw new TypeError("PRIMORA website source must be text.");
+  if (source.length > 50000) throw new WebSourceError("Website source exceeds the 50,000-character limit.");
+  const lines = source.split(/\r?\n/).map((raw,i)=>({line:i+1,text:raw.trim()})).filter(x=>x.text && !x.text.startsWith("#"));
+  if (!lines.length || !/^site\s/.test(lines[0].text)) throw new WebSourceError('Line 1: a website project must begin with site "Your brand".');
+  let i=0;
+  function parseBlock(context, depth=0) {
+    if (depth>24) throw new WebSourceError("Website blocks are nested too deeply (24 limit).");
+    const out=[];
+    while(i<lines.length) {
+      const {line,text}=lines[i], word=text.split(/\s+/)[0].toLowerCase();
+      if(word==="end") break;
+      i++;
+      let n=null, m;
+      if(word==="site" && context==="root") {
+        m=match(text,`^site\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write site "Brand name".`);
+        n={kind:"Site",name:str(m[1],line),children:parseBlock("site",depth+1)};
+      } else if(word==="theme" && context==="site") {
+        m=match(text,`^theme\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write theme "streetwear".`);
+        const preset=str(m[1],line).toLowerCase(); if(!presets[preset]) throw new WebSourceError(`Line ${line}: unknown theme '${preset}'.`);
+        const children=parseBlock("theme",depth+1), tokens=structuredClone(presets[preset]);
+        for(const c of children){if(c.kind!=="Color") throw new WebSourceError(`Line ${c.line}: only color tokens are allowed inside theme.`);tokens.colors[c.name]=c.value;}
+        n={kind:"Theme",preset,tokens,children:[]};
+); if(!m) throw new WebSourceError(`Line ${line}: write component SiteHeader (brand, shop_route).`);
+        const name=str(m[1],line), params=(m[2]||"").split(",").map(x=>x.trim()).filter(Boolean);
+        if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) || params.length>20 || params.some(x=>!/^[A-Za-z][A-Za-z0-9_]*$/.test(x)) || new Set(params).size!==params.length) throw new WebSourceError(`Line ${line}: component name or parameter list is invalid.`);
+        n={kind:"ComponentDefinition",name,parameters:params,children:parseBlock("component",depth+1)};
       } else if(word==="page" && context==="site") {
         m=match(text,`^page\\s+(${quoted})\\s+at\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write page "Home" at "/".`);
         const route=str(m[2],line); if(!route.startsWith("/") || route.startsWith("//")) throw new WebSourceError(`Line ${line}: page route must start with one slash.`);
         n={kind:"Page",title:str(m[1],line),route,children:parseBlock("page",depth+1)};
-      } else if(word==="section" && ["page","section"].includes(context)) {
+      } else if(word==="section" && ["page","section","component"].includes(context)) {
         m=match(text,`^section\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write section "Hero".`);
         n={kind:"Section",label:str(m[1],line),children:parseBlock("section",depth+1)};
-      } else if(word==="container" && ["page","section","card"].includes(context)) {
+      } else if(word==="container" && ["page","section","card","component"].includes(context)) {
         m=match(text,"^container(?:\\s+(narrow|standard|wide|full))?$"); if(!m) throw new WebSourceError(`Line ${line}: invalid container width.`);
         n={kind:"Container",width:(m[1]||"standard").toLowerCase(),children:parseBlock("container",depth+1)};
-      } else if(word==="grid" && ["page","section","container"].includes(context)) {
+      } else if(word==="grid" && ["page","section","container","component"].includes(context)) {
         m=match(text,"^grid(?:\\s+min\\s+([0-9]+(?:\\.[0-9]+)?(?:px|rem)))?$"); if(!m) throw new WebSourceError(`Line ${line}: write grid or grid min 16rem.`);
         n={kind:"Grid",minItemWidth:m[1]||"16rem",gap:"1.25rem",children:parseBlock("grid",depth+1)};
-      } else if(word==="card" && ["grid","section","container"].includes(context)) {
+      } else if(word==="card" && ["grid","section","container","component"].includes(context)) {
         m=match(text,`^card\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write card "Product name".`);
         n={kind:"Card",title:str(m[1],line),children:parseBlock("card",depth+1)};
-      } else if(word==="header" && context==="page") {
+      } else if(word==="header" && ["page","component"].includes(context)) {
         m=match(text,`^header\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write header "Brand name".`);
         n={kind:"Header",brand:str(m[1],line),children:parseBlock("header",depth+1)};
       } else if(word==="nav" && context==="header") {
         m=match(text,`^nav(?:\\s+(${quoted}))?$`); if(!m) throw new WebSourceError(`Line ${line}: invalid nav declaration.`);
         n={kind:"Navigation",label:m[1]?str(m[1],line):"Main navigation",children:parseBlock("nav",depth+1)};
-      } else if(word==="footer" && context==="page" && text.toLowerCase()==="footer") {
+      } else if(word==="footer" && ["page","component"].includes(context) && text.toLowerCase()==="footer") {
         n={kind:"Footer",children:parseBlock("footer",depth+1)};
+      } else if(word==="use" && context==="page") {
+        m=match(text,`^use\\s+(${quoted})`); if(!m) throw new WebSourceError(`Line ${line}: write use ComponentName property value.`);
+        const name=str(m[1],line), props={}; let pos=m[0].length;
+        while(pos<text.length){const prop=match(text.slice(pos),`^\\s+([A-Za-z][A-Za-z0-9_]*)\\s+(${quoted})`);if(!prop)throw new WebSourceError(`Line ${line}: invalid component property assignment.`);if(Object.hasOwn(props,prop[1]))throw new WebSourceError(`Line ${line}: duplicate component property ${prop[1]}.`);props[prop[1]]=str(prop[2],line);pos+=prop[0].length;}
+        n={kind:"ComponentUse",name,props,line};
       } else if(word==="color" && context==="theme") {
         m=match(text,`^color\\s+([A-Za-z][A-Za-z0-9]*)\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write color primary "#D6FF3F".`);
         const token=m[1], value=str(m[2],line);
@@ -96,7 +139,14 @@ export function parseWebSource(source) {
   }
   const root=parseBlock("root");
   if(i!==lines.length || root.length!==1 || root[0].kind!=="Site") throw new WebSourceError("A website source must contain exactly one site block.");
-  const site=root[0], pages=site.children.filter(x=>x.kind==="Page"), themes=site.children.filter(x=>x.kind==="Theme");
+  const site=root[0], pages=site.children.filter(x=>x.kind==="Page"), themes=site.children.filter(x=>x.kind==="Theme"), components=site.children.filter(x=>x.kind==="ComponentDefinition");
+  const names=components.map(x=>x.name); if(new Set(names).size!==names.length) throw new WebSourceError("Component names must be unique.");
+  const componentMap=new Map(components.map(x=>[x.name,x]));
+  for(const page of pages) for(const use of page.children.filter(x=>x.kind==="ComponentUse")) {
+    const definition=componentMap.get(use.name); if(!definition) throw new WebSourceError(`Line ${use.line}: unknown component ${use.name}.`);
+    const expected=new Set(definition.parameters), supplied=new Set(Object.keys(use.props));
+    if(expected.size!==supplied.size || [...expected].some(x=>!supplied.has(x))) {const missing=[...expected].filter(x=>!supplied.has(x)),extra=[...supplied].filter(x=>!expected.has(x));throw new WebSourceError(`Line ${use.line}: component ${use.name} properties mismatch; missing=${missing}, unknown=${extra}.`);}
+  }
   if(themes.length>1) throw new WebSourceError("A site may define only one theme block.");
   if(pages.length<1 || pages.length>100) throw new WebSourceError("A site must define between 1 and 100 pages.");
   const routes=pages.map(p=>p.route);
