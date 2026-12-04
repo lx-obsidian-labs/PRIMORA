@@ -2,7 +2,7 @@
 
 PRIMORA is a beginner-first programming language and a related mathematical/computational research programme by LX Obsidian Labs.
 
-> Maturity: research and early prototype. Python and JavaScript canonical AST v1 parsers now exist and are checked for structural parity on a finite fixture set. The current evaluators still execute their legacy source-derived structures; they do not yet consume the canonical AST. A finite parity suite does not prove full equivalence. The browser playground is not a hostile-code sandbox.
+> Maturity: research and early prototype. Python and JavaScript canonical AST v1 parsers and AST-driven evaluator prototypes now exist. CI runs the shared language corpus through both AST runtimes and checks parser structure across a finite fixture set. The browser Studio still uses its legacy source-based execution path; the new AST runtimes are not yet integrated into the Studio. A finite parity suite does not prove full equivalence. The browser playground is not a hostile-code sandbox.
 
 ## Start here
 
