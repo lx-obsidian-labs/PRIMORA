@@ -68,7 +68,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         source_text = _read_source(args.file)
         if args.command == "check":
-            if Path(args.file).suffix.lower() == ".pri" and source_text.lstrip().lower().startswith("site "):
+            first_statement = next((line.strip() for line in source_text.splitlines() if line.strip() and not line.lstrip().startswith("#")), "")
+            if Path(args.file).suffix.lower() == ".pri" and first_statement.lower().startswith("site "):
                 website_ast = parse_web_source(source_text)
                 validate_web_ir(website_ast_to_ir(website_ast))
                 print(f"OK: {args.file} is valid PRIMORA Website AST v2 syntax.")
