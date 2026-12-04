@@ -69,7 +69,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
             if word in stops:
                 break
             index += 1
-            if word in {"site", "theme", "page", "section", "container", "grid", "card", "header", "nav", "footer"}:
+            if word in {"site", "theme", "page", "component", "section", "container", "grid", "card", "header", "nav", "footer"}:
                 if word == "site" and depth == 0:
                     m = re.fullmatch(rf'site\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write site \"Brand name\".")
@@ -85,27 +85,35 @@ def parse_web_source(source: str) -> dict[str, Any]:
                         if child["kind"] != "Color": raise WebSourceError(f"Line {child['line']}: only color tokens are allowed inside theme.")
                         colors[child["name"]] = child["value"]
                     result.append({"kind": "Theme", "preset": preset, "tokens": {**_PRESETS[preset], "colors": colors}})
+                elif word == "component" and context == "site":
+                    m = re.fullmatch(rf'component\s+({_STRING})(?:\s*\(([^)]*)\))?', text, re.I)
+                    if not m: raise WebSourceError(f"Line {line_no}: write component SiteHeader (brand, shop_route).")
+                    name = _string(m.group(1), line_no)
+                    params = [part.strip() for part in (m.group(2) or "").split(",") if part.strip()]
+                    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", name) or len(params) > 20 or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", p) for p in params) or len(set(params)) != len(params):
+                        raise WebSourceError(f"Line {line_no}: component name or parameter list is invalid.")
+                    result.append({"kind": "ComponentDefinition", "name": name, "parameters": params, "children": block({"end"}, depth + 1, "component")})
                 elif word == "page" and context == "site":
                     m = re.fullmatch(rf'page\s+({_STRING})\s+at\s+({_ROUTE})', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: write page \"Home\" at \"/\".")
                     result.append({"kind": "Page", "title": _string(m.group(1), line_no), "route": _string(m.group(2), line_no), "children": block({"end"}, depth + 1, "page")})
-                elif word == "section" and context in {"page", "section"}:
+                elif word == "section" and context in {"page", "section", "component"}:
                     m = re.fullmatch(rf'section\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write section \"Hero\".")
                     result.append({"kind": "Section", "label": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "section")})
-                elif word == "container" and context in {"page", "section", "card"}:
+                elif word == "container" and context in {"page", "section", "card", "component"}:
                     m = re.fullmatch(r'container(?:\s+(narrow|standard|wide|full))?', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: use container, container wide, narrow, standard or full.")
                     result.append({"kind": "Container", "width": (m.group(1) or "standard").lower(), "children": block({"end"}, depth + 1, "container")})
-                elif word == "grid" and context in {"page", "section", "container"}:
+                elif word == "grid" and context in {"page", "section", "container", "component"}:
                     m = re.fullmatch(r'grid(?:\s+min\s+([0-9]+(?:\.[0-9]+)?(?:px|rem)))?', text, re.I)
                     if not m: raise WebSourceError(f"Line {line_no}: write grid or grid min 16rem.")
                     result.append({"kind": "Grid", "minItemWidth": m.group(1) or "16rem", "gap": "1.25rem", "children": block({"end"}, depth + 1, "grid")})
-                elif word == "card" and context in {"grid", "section", "container"}:
+                elif word == "card" and context in {"grid", "section", "container", "component"}:
                     m = re.fullmatch(rf'card\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write card \"Product name\".")
                     result.append({"kind": "Card", "title": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "card")})
-                elif word == "header" and context == "page":
+                elif word == "header" and context in {"page", "component"}:
                     m = re.fullmatch(rf'header\s+({_STRING})', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write header \"Brand name\".")
                     result.append({"kind": "Header", "brand": _string(m.group(1), line_no), "children": block({"end"}, depth + 1, "header")})
@@ -113,7 +121,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     m = re.fullmatch(rf'nav(?:\s+({_STRING}))?', text)
                     if not m: raise WebSourceError(f"Line {line_no}: write nav or nav \"Main navigation\".")
                     result.append({"kind": "Navigation", "label": _string(m.group(1), line_no) if m.group(1) else "Main navigation", "children": block({"end"}, depth + 1, "nav")})
-                elif word == "footer" and context == "page":
+                elif word == "footer" and context in {"page", "component"}:
                     if text.lower() != "footer": raise WebSourceError(f"Line {line_no}: write footer.")
                     result.append({"kind": "Footer", "children": block({"end"}, depth + 1, "footer")})
                 else:
@@ -122,6 +130,20 @@ def parse_web_source(source: str) -> dict[str, Any]:
                     raise WebSourceError(f"Line {line_no}: this '{word}' block needs 'end'.")
                 index += 1
                 result[-1]["line"] = line_no
+                continue
+            if word == "use" and context == "page":
+                m = re.match(rf'use\s+({_STRING})', text, re.I)
+                if not m: raise WebSourceError(f"Line {line_no}: write use ComponentName property value.")
+                name = _string(m.group(1), line_no)
+                props, pos = {}, m.end()
+                while pos < len(text):
+                    prop = re.match(rf'\s+([A-Za-z][A-Za-z0-9_]*)\s+({_STRING})', text[pos:])
+                    if not prop: raise WebSourceError(f"Line {line_no}: invalid component property assignment.")
+                    key = prop.group(1)
+                    if key in props: raise WebSourceError(f"Line {line_no}: duplicate component property {key!r}.")
+                    props[key] = _string(prop.group(2), line_no)
+                    pos += prop.end()
+                result.append({"kind": "ComponentUse", "name": name, "props": props, "line": line_no})
                 continue
             if word == "color" and context == "theme":
                 m = re.fullmatch(rf'color\s+({_IDENT})\s+({_STRING})', text, re.I)
@@ -182,7 +204,19 @@ def parse_web_source(source: str) -> dict[str, Any]:
         raise WebSourceError("A website source must contain exactly one site block.")
     site = tree[0]
     themes = [n for n in site["children"] if n["kind"] == "Theme"]
+    themes = [n for n in site["children"] if n["kind"] == "Theme"]
     pages = [n for n in site["children"] if n["kind"] == "Page"]
+    components = [n for n in site["children"] if n["kind"] == "ComponentDefinition"]
+    names = [n["name"] for n in components]
+    if len(names) != len(set(names)): raise WebSourceError("Component names must be unique.")
+    component_map = {n["name"]: n for n in components}
+    for page in pages:
+        for use in [n for n in page["children"] if n["kind"] == "ComponentUse"]:
+            if use["name"] not in component_map: raise WebSourceError(f"Line {use['line']}: unknown component {use['name']!r}.")
+            expected, supplied = set(component_map[use["name"]]["parameters"]), set(use["props"])
+            if expected != supplied:
+                missing, extra = sorted(expected - supplied), sorted(supplied - expected)
+                raise WebSourceError(f"Line {use['line']}: component {use['name']!r} properties mismatch; missing={missing}, unknown={extra}.")
     if len(themes) > 1: raise WebSourceError("A site may define only one theme block.")
     if not 1 <= len(pages) <= 100: raise WebSourceError("A site must define between 1 and 100 pages.")
     routes = [page["route"] for page in pages]
