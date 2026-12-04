@@ -130,7 +130,7 @@ test("component slots inject custom child content into reusable layouts", () => 
 test("component slots reject duplicate and unknown fills", () => {
   const source = "site \"Slots\"\ncomponent \"Panel\"\nslot \"body\"\nend\npage \"Home\" at \"/\"\nuse \"Panel\"\nfill \"body\"\ntext \"One\"\nend\nfill \"body\"\ntext \"Two\"\nend\nend\nend\nend";
   assert.throws(()=>parseWebSource(source),/duplicate slot fill/);
-  assert.throws(()=>parseWebSource(source.replaceAll('fill "body"','fill "missing"')),/has no slot/);
+  assert.throws(()=>parseWebSource(source.replace('fill "body"','fill "missing"')),/has no slot/);
 });
 test("slot declarations outside components are rejected", () => {
   const source = "site \"Slots\"\npage \"Home\" at \"/\"\nslot \"body\"\nend\nend";
