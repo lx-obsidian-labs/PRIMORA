@@ -170,6 +170,45 @@ pri build-web sole-district.pri --out dist --assets-dir public-assets --asset-ma
 
 The asset ID in the `.pri` source must exactly match the key in `assets.json`. Use real, licensed product photographs and descriptive alt text. Do not use a customer's image without permission.
 
+
+## Reuse headers and footers with components
+
+The example defines `StoreHeader` and `StoreFooter` once at site level, then inserts them into each page. This keeps navigation and footer content consistent.
+
+Define a component with named properties:
+
+```pri
+component "StoreHeader" (brand, home_route, shop_route)
+    header "{{brand}}"
+        nav
+            link "Home" to "{{home_route}}"
+            link "Shop" to "{{shop_route}}"
+        end
+    end
+end
+```
+
+Use it on any page:
+
+```pri
+page "Home" at "/"
+    use "StoreHeader" brand "SOLE DISTRICT" home_route "/" shop_route "/shop"
+    heading 1 "MAKE EVERY STEP COUNT."
+end
+```
+
+Rules in this version:
+
+- Define components inside the top-level `site` block.
+- Give each component a unique name.
+- Declare properties in parentheses, separated by commas.
+- Supply every declared property exactly once when using the component.
+- Use `{{property_name}}` to insert a property into text or link values.
+- Properties are quoted strings, limited to 1,000 characters.
+- Components are expanded into the page before the Web Document IR is validated and rendered.
+
+Nested component calls, typed properties, default values and child-content slots are future language features.
+
 ## 9. Change products and prices
 
 In the Shop page, edit the card blocks:
