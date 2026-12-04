@@ -5,6 +5,7 @@ site "SOLE DISTRICT"
     end
 
     page "Home" at "/"
+        description "Discover SOLE DISTRICT footwear: everyday comfort, clean streetwear silhouettes and versatile styles."
         header "SOLE DISTRICT"
             nav "Main navigation"
                 link "Home" to "/"
@@ -43,6 +44,7 @@ site "SOLE DISTRICT"
     end
 
     page "Shop" at "/shop"
+        description "Explore the SOLE DISTRICT shoe collection and enquire about sizes, colours and availability."
         header "SOLE DISTRICT"
             nav
                 link "Home" to "/"
@@ -80,6 +82,7 @@ site "SOLE DISTRICT"
     end
 
     page "Contact" at "/contact"
+        description "Contact SOLE DISTRICT for help with shoe sizes, colours, stock and delivery enquiries."
         header "SOLE DISTRICT"
             nav
                 link "Home" to "/"
