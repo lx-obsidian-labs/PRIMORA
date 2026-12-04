@@ -161,6 +161,18 @@ Security requirements are release gates, not optional future enhancements. The d
 - No program may inherit ambient access to credentials or unrestricted host resources.
 - AI-generated code MUST NOT execute, install dependencies or gain permissions without explicit user approval.
 
+
+
+### Secrets and credentials
+- The runtime MUST never expose host credentials or environment variables by default.
+- Secrets MUST be accessed only through explicit, scoped capabilities and a dedicated secret-value representation.
+- Secret values MUST be redacted from output, logs, exceptions, debugger views, traces, crash reports and telemetry.
+- Secret-bearing values MUST retain sensitive classification through ordinary transformations where feasible.
+- Real credentials MUST never be committed to source, examples, tests, manifests or lockfiles.
+- The project MUST provide secret-scanning guidance and CI checks, plus documented rotation and revocation procedures.
+- AI and editor integrations MUST NOT transmit secrets or secret-bearing files by default.
+- Any future built-in vault MUST use established cryptographic libraries and externally protected keys; custom cryptography and prime-derived encryption keys are prohibited.
+
 ### Supply chain and maintenance
 - Dependencies MUST be pinned and integrity-verified.
 - Package install scripts MUST be disabled by default.
