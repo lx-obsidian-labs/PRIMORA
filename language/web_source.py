@@ -194,7 +194,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
         raise WebSourceError("Page routes must be unique.")
     def validate_targets(nodes: list[dict[str, Any]]) -> None:
         for node in nodes:
-            if node["kind"] in {"Link", "Button"} and node["to"] not in routes:
+            if node["kind"] in {"Link", "Button"} and node["to"].startswith("/") and node["to"] not in routes:
                 raise WebSourceError(f"Line {node['line']}: link target {node['to']!r} does not match a page route.")
             validate_targets(node.get("children", []))
     for page in pages:
