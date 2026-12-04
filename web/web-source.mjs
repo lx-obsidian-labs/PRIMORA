@@ -160,6 +160,25 @@ export function websiteAstToIR(ast) {
   if(ast?.kind!=="WebsiteProgram" || ast.version!=="2") throw new WebSourceError("Expected PRIMORA website AST version 2.");
   const site=ast.body, themes=site.children.filter(x=>x.kind==="Theme"), pages=site.children.filter(x=>x.kind==="Page");
   const theme=themes[0]?.tokens || presets.minimal;
+  const components=new Map(site.children.filter(x=>x.kind==="ComponentDefinition").map(x=>[x.name,x]));
+  function expand(nodes,depth=0){
+    if(depth>16) throw new WebSourceError("Component expansion exceeds 16 levels.");
+    const output=[];
+    for(const node of nodes){
+      if(node.kind!=="ComponentUse"){const copy={...node};if(node.children)copy.children=expand(node.children,depth);output.push(copy);continue;}
+      const definition=components.get(node.name); if(!definition) throw new WebSourceError(`Line ${node.line}: unknown component ${node.name}.`);
+      const props=node.props;
+      if(Object.values(props).some(v=>typeof v!=="string"||v.length>1000)) throw new WebSourceError(`Line ${node.line}: component properties must be text of at most 1000 characters.`);
+      function substitute(value){
+        if(typeof value==="string") return value.replace(/\\{\\{([A-Za-z][A-Za-z0-9_]*)\\}\\}/g,(_,key)=>{if(!Object.hasOwn(props,key))throw new WebSourceError(`Line ${node.line}: missing component property ${key}.`);return props[key];});
+        if(Array.isArray(value)) return value.map(substitute);
+        if(value&&typeof value==="object") return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,substitute(v)]));
+        return value;
+      }
+      output.push(...expand(definition.children.map(substitute),depth+1));
+    }
+    return output;
+  }
   function clean(n){const out={};for(const [k,v] of Object.entries(n)){if(["line","preset","tokens"].includes(k))continue;if(k==="children")out.children=v.filter(c=>c.kind!=="Color").map(clean);else out[k]=v;}return out;}
-  return {kind:"WebSite",version:"1",site:{name:site.name,basePath:"/",defaultLocale:"en",theme,pages:pages.map(p=>({route:p.route,title:p.title+" | "+site.name,description:p.children.find(b=>b.kind==="PageDescription")?.text||p.children.find(b=>b.kind==="Text")?.text||"",...(p.children.some(b=>b.kind==="PageCanonical")?{canonicalUrl:p.children.find(b=>b.kind==="PageCanonical").url}:{}),blocks:p.children.filter(b=>!["PageDescription","PageCanonical"].includes(b.kind)).map(clean)}))}};
+  return {kind:"WebSite",version:"1",site:{name:site.name,basePath:"/",defaultLocale:"en",theme,pages:pages.map(p=>({route:p.route,title:p.title+" | "+site.name,description:p.children.find(b=>b.kind==="PageDescription")?.text||p.children.find(b=>b.kind==="Text")?.text||"",...(p.children.some(b=>b.kind==="PageCanonical")?{canonicalUrl:p.children.find(b=>b.kind==="PageCanonical").url}:{}),blocks:expand(p.children.filter(b=>!["PageDescription","PageCanonical"].includes(b.kind))).map(clean)}))}};
 }
