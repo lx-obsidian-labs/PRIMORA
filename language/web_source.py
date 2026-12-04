@@ -245,6 +245,31 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
     themes = [n for n in site_node["children"] if n["kind"] == "Theme"]
     pages = [n for n in site_node["children"] if n["kind"] == "Page"]
     tokens = themes[0]["tokens"] if themes else _PRESETS["minimal"]
+    components = {n["name"]: n for n in site_node["children"] if n["kind"] == "ComponentDefinition"}
+    def expand(nodes: list[dict[str, Any]], depth: int = 0) -> list[dict[str, Any]]:
+        if depth > 16: raise WebSourceError("Component expansion exceeds 16 levels.")
+        output = []
+        for node in nodes:
+            if node["kind"] != "ComponentUse":
+                copied = {k: expand(v, depth) if k == "children" else v for k, v in node.items()}
+                output.append(copied)
+                continue
+            definition = components[node["name"]]
+            props = node["props"]
+            def substitute(value: Any) -> Any:
+                if isinstance(value, str):
+                    def replace(match: re.Match) -> str:
+                        key = match.group(1)
+                        if key not in props: raise WebSourceError(f"Line {node['line']}: missing component property {key!r}.")
+                        return props[key]
+                    return re.sub(r"\\{\\{([A-Za-z][A-Za-z0-9_]*)\\}\\}", replace, value)
+                if isinstance(value, list): return [substitute(x) for x in value]
+                if isinstance(value, dict): return {k: substitute(v) for k, v in value.items()}
+                return value
+            if any(not isinstance(v, str) or len(v) > 1000 for v in props.values()): raise WebSourceError(f"Line {node['line']}: component properties must be text of at most 1000 characters.")
+            templates = [substitute(child) for child in definition["children"]]
+            output.extend(expand(templates, depth + 1))
+        return output
     def clean(node: dict[str, Any]) -> dict[str, Any]:
         kind = node["kind"]
         if kind == "Color": raise WebSourceError("Internal error: theme token leaked into page content.")
@@ -260,7 +285,7 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
                 "route": page["route"], "title": page["title"] + " | " + site_node["name"],
                 "description": next((b["text"] for b in page["children"] if b["kind"] == "PageDescription"), next((b["text"] for b in page["children"] if b["kind"] == "Text"), "")),
                 **({"canonicalUrl": next(b["url"] for b in page["children"] if b["kind"] == "PageCanonical")} if any(b["kind"] == "PageCanonical" for b in page["children"]) else {}),
-                "blocks": [clean(b) for b in page["children"] if b["kind"] not in {"Color", "PageDescription", "PageCanonical"}],
+                "blocks": [clean(b) for b in expand([x for x in page["children"] if x["kind"] not in {"Color", "PageDescription", "PageCanonical"}])],
             } for page in pages],
         },
     }
