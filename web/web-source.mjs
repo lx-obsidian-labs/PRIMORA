@@ -70,7 +70,7 @@ export function parseWebSource(source) {
         const name=str(m[1],line),children=parseBlock("slot_fill",depth+1);
         if(i>=lines.length||lines[i].text.toLowerCase()!=="end")throw new WebSourceError("Line "+line+": fill block needs end.");i++;
         n={kind:"ComponentFill",name,children,line};
-      } else if(word==="use" && context==="page") {
+      } else if(word==="use" && ["page","component","slot_fill","section","container","grid","card"].includes(context)) {
         m=match(text,`^use\\s+(${quoted})`); if(!m) throw new WebSourceError(`Line ${line}: write use ComponentName property value.`);
         const name=str(m[1],line), props={}; let pos=m[0].length;
         while(pos<text.length){const prop=match(text.slice(pos),`^\\s+([A-Za-z][A-Za-z0-9_]*)\\s+(${quoted})`);if(!prop)throw new WebSourceError(`Line ${line}: invalid component property assignment.`);if(Object.hasOwn(props,prop[1]))throw new WebSourceError(`Line ${line}: duplicate component property ${prop[1]}.`);props[prop[1]]=str(prop[2],line);pos+=prop[0].length;}
@@ -146,11 +146,12 @@ export function websiteAstToIR(ast) {
   const theme=themes[0]?.tokens || presets.minimal;
   const components=new Map(site.children.filter(x=>x.kind==="ComponentDefinition").map(x=>[x.name,x]));
   const routes=new Set(pages.map(x=>x.route));
-  function expand(nodes,depth=0){
+  function expand(nodes,depth=0,stack=[]){
     if(depth>16) throw new WebSourceError("Component expansion exceeds 16 levels.");
     const output=[];
     for(const node of nodes){
-      if(node.kind!=="ComponentUse"){const copy={...node};if(node.children)copy.children=expand(node.children,depth);output.push(copy);continue;}
+      if(node.kind!=="ComponentUse"){const copy={...node};if(node.children)copy.children=expand(node.children,depth,stack);output.push(copy);continue;}
+      if(stack.includes(node.name))throw new WebSourceError("Component cycle detected: "+[...stack,node.name].join(" -> ")+".");
       const definition=components.get(node.name); if(!definition) throw new WebSourceError(`Line ${node.line}: unknown component ${node.name}.`);
       const props=node.props;
       if(Object.values(props).some(v=>typeof v!=="string"||v.length>1000)) throw new WebSourceError(`Line ${node.line}: component properties must be text of at most 1000 characters.`);
@@ -162,7 +163,7 @@ export function websiteAstToIR(ast) {
       }
       const fills=new Map(node.children.map(fill=>[fill.name,fill.children]));
       function inject(child){if(child.kind==="ComponentSlot")return (fills.get(child.name)||[]).map(substitute);const copy={...child};if(child.children)copy.children=child.children.flatMap(inject);return [substitute(copy)];}
-      output.push(...expand(definition.children.flatMap(inject),depth+1));
+      output.push(...expand(definition.children.flatMap(inject),depth+1,[...stack,node.name]));
     }
     for(const item of output) if(["Link","Button"].includes(item.kind) && item.to.startsWith("/") && !routes.has(item.to)) throw new WebSourceError("Line "+(item.line||1)+": component-expanded link target "+item.to+" does not match a page route.");
     return output;
