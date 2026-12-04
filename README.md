@@ -23,8 +23,10 @@ See:
 - [First example program](language/examples/hello.prm)
 - [Beginner usability test protocol](language/LEARNING_AND_USABILITY_TESTS.md)
 - [Experimental reference interpreter](language/interpreter.py)
+- [Security model and runtime safety requirements](security/SECURITY_MODEL.md)
+- [Research integrity and safe experimentation protocol](research/RESEARCH_INTEGRITY_PROTOCOL.md)
 
-The first prototype supports display, input, variables, arithmetic, conditions, repetition and nested blocks. It is not a production runtime.
+The first prototype supports display, input, variables, arithmetic, conditions, repetition and nested blocks. It is not a production runtime. **Important:** the current interpreter still uses Python AST compilation/evaluation for expressions and is not safe for untrusted programs. Run only trusted local examples until the PRIMORA-owned evaluator and process isolation gates in the security model are implemented.
 
 ## Mathematical validation
 
@@ -59,5 +61,7 @@ A passing test validates only the narrow property it measures. It does not prove
 4. Preserve negative results.
 5. Do not claim novelty or advantage without evidence.
 6. Keep mathematical facts distinct from proposed PRIMORA mechanisms.
+7. Treat source code, packages, datasets and AI output as untrusted until verified.
+8. Never claim secure execution without threat-modelled controls and independent verification.
 
 **Organisation:** LX Obsidian Labs
