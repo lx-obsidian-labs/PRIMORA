@@ -155,7 +155,7 @@ end"""
 
     def test_unknown_component_is_rejected(self):
         with self.assertRaisesRegex(WebSourceError, "unknown component"):
-            parse_web_source('site "X"\\n page "Home" at "/"\\n use "Missing"\\n end\\nend')
+            parse_web_source('site "X"\n page "Home" at "/"\n use "Missing"\n end\nend')
 
     def test_component_placeholders_must_be_defined(self):
         source = """site "Component Shop"
