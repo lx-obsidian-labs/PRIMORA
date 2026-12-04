@@ -1,0 +1,374 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lxobsidianportal.co.za/primora/ast-v1.schema.json",
+  "title": "PRIMORA AST v1",
+  "description": "Canonical executable AST contract. Coordinates are 1-based; end positions are exclusive.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/program"
+    }
+  ],
+  "$defs": {
+    "position": {
+      "type": "object",
+      "required": [
+        "line",
+        "column"
+      ],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/position"
+        },
+        "end": {
+          "$ref": "#/$defs/position"
+        }
+      },
+      "additionalProperties": false
+    },
+    "base": {
+      "type": "object",
+      "required": [
+        "kind",
+        "span"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        }
+      }
+    },
+    "program": {
+      "type": "object",
+      "required": [
+        "kind",
+        "version",
+        "span",
+        "body"
+      ],
+      "properties": {
+        "kind": {
+          "const": "Program"
+        },
+        "version": {
+          "const": "1"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "statement": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/show"
+        },
+        {
+          "$ref": "#/$defs/ask"
+        },
+        {
+          "$ref": "#/$defs/set"
+        },
+        {
+          "$ref": "#/$defs/if"
+        },
+        {
+          "$ref": "#/$defs/repeat"
+        }
+      ]
+    },
+    "show": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "Show"
+            },
+            "value": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "required": [
+            "value"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "ask": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "Ask"
+            },
+            "prompt": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          },
+          "required": [
+            "prompt",
+            "target"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "set": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "Set"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "value": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "required": [
+            "target",
+            "value"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "if": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "If"
+            },
+            "condition": {
+              "$ref": "#/$defs/expression"
+            },
+            "then": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/statement"
+              }
+            },
+            "else": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/statement"
+              }
+            }
+          },
+          "required": [
+            "condition",
+            "then",
+            "else"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "repeat": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "Repeat"
+            },
+            "count": {
+              "$ref": "#/$defs/expression"
+            },
+            "body": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/statement"
+              }
+            }
+          },
+          "required": [
+            "count",
+            "body"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "expression": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/literal"
+        },
+        {
+          "$ref": "#/$defs/identifier"
+        },
+        {
+          "$ref": "#/$defs/unary"
+        },
+        {
+          "$ref": "#/$defs/binary"
+        }
+      ]
+    },
+    "literal": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "Literal"
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "required": [
+            "value"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "identifier": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "Identifier"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "unary": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "UnaryExpression"
+            },
+            "operator": {
+              "enum": [
+                "+",
+                "-",
+                "not"
+              ]
+            },
+            "operand": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "required": [
+            "operator",
+            "operand"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "binary": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/base"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "BinaryExpression"
+            },
+            "operator": {
+              "type": "string"
+            },
+            "left": {
+              "$ref": "#/$defs/expression"
+            },
+            "right": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "required": [
+            "operator",
+            "left",
+            "right"
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}
