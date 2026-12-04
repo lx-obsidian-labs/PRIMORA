@@ -205,3 +205,51 @@ end"""
             source = valid.replace('amount "12.5"', f'amount "{value}"') if message == "number" else valid.replace('active "true"', f'active "{value}"') if message == "boolean" else valid.replace('target "/"', f'target "{value}"')
             with self.subTest(value=value), self.assertRaisesRegex(WebSourceError, "valid "+message):
                 parse_web_source(source)
+
+
+    def test_component_slots_inject_custom_content(self):
+        source = """site "Slots"
+    component "FeatureCard" (title: text)
+        card "{{title}}"
+            slot "body"
+        end
+    end
+    page "Home" at "/"
+        use "FeatureCard" title "Why PRIMORA"
+            fill "body"
+                heading 2 "Built for creators"
+                text "Write once and reuse."
+            end
+        end
+    end
+end"""
+        blocks = website_ast_to_ir(parse_web_source(source))["site"]["pages"][0]["blocks"]
+        self.assertEqual(blocks[0]["title"], "Why PRIMORA")
+        self.assertEqual([x["kind"] for x in blocks[0]["children"]], ["Heading", "Text"])
+        self.assertEqual(blocks[0]["children"][1]["text"], "Write once and reuse.")
+
+    def test_component_slots_reject_duplicate_and_unknown_fills(self):
+        source = """site "Slots"
+    component "Panel"
+        slot "body"
+    end
+    page "Home" at "/"
+        use "Panel"
+            fill "body"
+                text "One"
+            end
+            fill "body"
+                text "Two"
+            end
+        end
+    end
+end"""
+        with self.assertRaisesRegex(WebSourceError, "duplicate slot fill"):
+            parse_web_source(source)
+        with self.assertRaisesRegex(WebSourceError, "has no slot"):
+            parse_web_source(source.replace('fill "body"', 'fill "missing"', 1))
+
+    def test_slot_declarations_are_restricted_to_components(self):
+        source = 'site "Slots"\\n page "Home" at "/"\\n slot "body"\\n end\\nend'
+        with self.assertRaisesRegex(WebSourceError, "only be declared inside components"):
+            parse_web_source(source)
