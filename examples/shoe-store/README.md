@@ -184,7 +184,22 @@ end
 
 Replace the demonstration product names, descriptions and prices with verified store information. The example prices are not real offers.
 
-## 10. Rebuild after each change
+
+## 10. Search and social metadata
+
+Each page can define a search description and an absolute canonical URL:
+
+```pri
+page "Shop" at "/shop"
+    description "Explore the collection and enquire about sizes and availability."
+    canonical "https://your-real-domain.example/shop"
+    heading 1 "STEP INTO YOUR STYLE."
+end
+```
+
+The description is emitted as a search-engine description and Open Graph/Twitter summary metadata. The canonical URL is emitted as a canonical link. Replace the example domain with the real public URL before publishing; do not publish a placeholder canonical URL. If no explicit description is supplied, the first page text block is used as a fallback.
+
+## 11. Rebuild after each change
 
 Run the check and build commands again:
 
@@ -195,7 +210,7 @@ pri build-web sole-district.pri --out dist
 
 Refresh the browser to inspect the updated output.
 
-## 11. Publish when ready
+## 12. Publish when ready
 
 The `dist` directory is static website output and can be deployed to Cloudflare Pages after you have reviewed all pages, links, assets, prices, contact details and mobile layouts.
 
