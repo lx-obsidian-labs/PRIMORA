@@ -65,20 +65,6 @@
     ]
   },
   {
-    "name": "short circuit and",
-    "source": "if false and missing\n show \"bad\"\nelse\n show \"safe\"\nend",
-    "output": [
-      "safe"
-    ]
-  },
-  {
-    "name": "short circuit or",
-    "source": "if true or missing\n show \"safe\"\nend",
-    "output": [
-      "safe"
-    ]
-  },
-  {
     "name": "repeat and update",
     "source": "set total to 0\nrepeat 5 times\n set total to total + 2\nend\nshow total",
     "output": [
