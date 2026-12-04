@@ -56,7 +56,7 @@ export function parseWebSource(source) {
       } else if(word==="footer" && context==="page" && text.toLowerCase()==="footer") {
         n={kind:"Footer",children:parseBlock("footer",depth+1)};
       } else if(word==="color" && context==="theme") {
-        m=match(text,`^color\\s+([A-Za-z][A-Za-z0-9_-]*)\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write color primary "#D6FF3F".`);
+        m=match(text,`^color\\s+([A-Za-z][A-Za-z0-9]*)\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write color primary "#D6FF3F".`);
         n={kind:"Color",name:m[1],value:str(m[2],line),line};
       } else if(word==="heading" && !["root","site","theme","header","nav","footer"].includes(context)) {
         m=match(text,`^heading\\s+([1-6])\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write heading 1 "Welcome".`);
