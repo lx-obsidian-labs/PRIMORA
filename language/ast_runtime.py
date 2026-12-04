@@ -58,6 +58,12 @@ def _finite(value: Any, node: dict[str, Any]) -> Any:
     return value
 
 
+def _display(value: Any) -> str:
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
     if not isinstance(expression, dict):
         _fail("Invalid expression node.")
@@ -167,7 +173,7 @@ def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | 
                 if len(context.output) >= context.output_limit:
                     _fail(f"Output limit reached ({context.output_limit} lines).", statement)
                 value = evaluate(statement["value"], context.variables)
-                context.output.append(str(value))
+                context.output.append(_display(value))
             elif kind == "Ask":
                 try:
                     answer = context.input_fn(statement["prompt"])
