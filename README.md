@@ -15,6 +15,8 @@ pri --version
 
 The package distribution is named primora-lang and the terminal command is pri. A release has not yet been published to PyPI.
 
+The CLI also supports an initial native declarative website subset using Website AST v2. Check a site with `pri check site.pri` and build static pages with `pri build-web site.pri --out dist`. See the [native website grammar](language/PRIMORA_WEBSITE_SOURCE_V2.md) and [shoe-store example](examples/shoe-store/README.md).
+
 ## Try the browser prototype
 
 Open [web/index.html](web/index.html) or read [web/README.md](web/README.md). The current playground edits and runs a limited language subset locally in the browser, supports starter examples and opens/saves .pri files. It has no server-side code execution.
@@ -27,6 +29,7 @@ Important implementation distinction:
 - The Python CLI and browser Studio both parse .pri source into canonical AST v1 and execute through their respective AST runtimes.
 - Both runtimes are tested against a shared finite execution corpus; this does not prove complete semantic equivalence.
 - The Python package is an experimental interpreter distribution, not a standalone native compiler.
+- Native website source is an early AST v2 declarative subset that lowers to Web Document IR v1; it is not yet a complete website language or visual editor.
 - The browser playground and Python runtime are not hostile-code sandboxes.
 - The visual node editor and hosted distributed execution platform are planned architecture, not deployed services.
 - No mathematical novelty or performance advantage is claimed without independent validation.
