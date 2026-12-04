@@ -1,13 +1,17 @@
-"""Experimental reference interpreter for the PRIMORA beginner syntax draft."""
+"""PRIMORA reference interpreter with a PRIMORA-owned expression parser.
+
+Draft runtime: no Python eval/exec or Python AST compilation is used.
+"""
 from __future__ import annotations
-import ast
+
+import json
 import re
 from dataclasses import dataclass
 from typing import Callable
 
 
 class PrimoraError(Exception):
-    pass
+    """A readable error produced by a PRIMORA program."""
 
 
 @dataclass
@@ -17,72 +21,134 @@ class Runtime:
     input_fn: Callable[[str], str]
 
 
-def _rewrite_expression(source: str) -> str:
-    """Translate PRIMORA words only outside quoted string literals."""
-    phrases = (
-        ("is at least", ">="),
-        ("is at most", "<="),
-        ("is greater than", ">"),
-        ("is less than", "<"),
-        ("is not", "!="),
-        ("is", "=="),
-    )
+_TOKEN = re.compile(
+    r'(?P<SPACE>\s+)'
+    r'|(?P<STRING>"(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\')'
+    r'|(?P<NUMBER>\d+(?:\.\d+)?)'
+    r'|(?P<PHRASE>is\s+at\s+least|is\s+at\s+most|is\s+greater\s+than|is\s+less\s+than|is\s+not)'
+    r'|(?P<OP>>=|<=|==|!=|//|[+*/%()<>-])'
+    r'|(?P<IDENT>[A-Za-z_][A-Za-z0-9_]*)'
+)
 
-    def rewrite_code(segment: str) -> str:
-        for phrase, symbol in phrases:
-            segment = re.sub(rf"\b{phrase}\b", symbol, segment)
-        segment = re.sub(r"\btrue\b", "True", segment, flags=re.IGNORECASE)
-        segment = re.sub(r"\bfalse\b", "False", segment, flags=re.IGNORECASE)
-        return segment
 
-    parts: list[str] = []
-    code_start = 0
-    quote: str | None = None
-    escaped = False
+def _tokens(source: str) -> list[tuple[str, object]]:
+    result: list[tuple[str, object]] = []
+    pos = 0
+    while pos < len(source):
+        match = _TOKEN.match(source, pos)
+        if not match:
+            raise PrimoraError(f"Unexpected character at position {pos + 1}.")
+        pos = match.end()
+        kind = match.lastgroup
+        value = match.group()
+        if kind == "SPACE":
+            continue
+        if kind == "STRING":
+            try:
+                result.append(("VALUE", json.loads(value) if value.startswith('"') else _single_string(value)))
+            except (ValueError, json.JSONDecodeError) as exc:
+                raise PrimoraError("I couldn't read that text string.") from exc
+        elif kind == "NUMBER":
+            result.append(("VALUE", float(value) if "." in value else int(value)))
+        elif kind == "PHRASE":
+            phrase = " ".join(value.lower().split())
+            result.append(("OP", {"is at least": ">=", "is at most": "<=", "is greater than": ">", "is less than": "<", "is not": "!="}[phrase]))
+        elif kind == "IDENT":
+            lowered = value.lower()
+            if lowered in {"true", "false"}:
+                result.append(("VALUE", lowered == "true"))
+            elif lowered in {"and", "or", "not", "is"}:
+                result.append(("OP", {"is": "=="} .get(lowered, lowered)))
+            else:
+                result.append(("NAME", value))
+        elif kind == "OP":
+            result.append(("OP", value))
+    result.append(("END", None))
+    return result
 
-    for position, character in enumerate(source):
-        if quote is None:
-            if character in ('"', "'"):
-                parts.append(rewrite_code(source[code_start:position]))
-                code_start = position
-                quote = character
-                escaped = False
-        elif escaped:
-            escaped = False
-        elif character == "\\":
-            escaped = True
-        elif character == quote:
-            parts.append(source[code_start:position + 1])
-            code_start = position + 1
-            quote = None
 
-    if quote is None:
-        parts.append(rewrite_code(source[code_start:]))
-    else:
-        # Leave malformed strings untouched so the parser can report them.
-        parts.append(source[code_start:])
-    return "".join(parts)
+def _single_string(value: str) -> str:
+    # Decode common escaped characters without evaluating Python source.
+    body = value[1:-1]
+    return re.sub(r"\\([\\'\"nrt])", lambda m: {"n": "\n", "r": "\r", "t": "\t"}.get(m.group(1), m.group(1)), body)
+
+
+class _ExpressionParser:
+    _PRECEDENCE = {"or": 1, "and": 2, "==": 3, "!=": 3, ">": 3, ">=": 3, "<": 3, "<=": 3,
+                   "+": 4, "-": 4, "*": 5, "/": 5, "//": 5, "%": 5}
+
+    def __init__(self, source: str, variables: dict[str, object]):
+        self.tokens = _tokens(source)
+        self.position = 0
+        self.variables = variables
+
+    def current(self):
+        return self.tokens[self.position]
+
+    def take(self):
+        token = self.current()
+        self.position += 1
+        return token
+
+    def parse(self):
+        value = self.expression(0)
+        if self.current()[0] != "END":
+            raise PrimoraError("There is extra text after this expression.")
+        return value
+
+    def expression(self, minimum: int):
+        kind, value = self.take()
+        if kind == "VALUE":
+            left = value
+        elif kind == "NAME":
+            if value not in self.variables:
+                raise PrimoraError(f"I don't know the value '{value}'. Set it before using it.")
+            left = self.variables[value]
+        elif kind == "OP" and value in {"-", "+", "not"}:
+            operand = self.expression(6)
+            if value == "-":
+                left = -operand
+            elif value == "+":
+                left = +operand
+            else:
+                left = not operand
+        elif kind == "OP" and value == "(":
+            left = self.expression(0)
+            if self.current() != ("OP", ")"):
+                raise PrimoraError("I expected a closing ')'.")
+            self.take()
+        else:
+            raise PrimoraError("I expected a number, text, true/false, or a variable.")
+
+        while True:
+            kind, operator = self.current()
+            precedence = self._PRECEDENCE.get(operator) if kind == "OP" else None
+            if precedence is None or precedence < minimum:
+                break
+            self.take()
+            right = self.expression(precedence + 1)
+            try:
+                if operator == "+": left = left + right
+                elif operator == "-": left = left - right
+                elif operator == "*": left = left * right
+                elif operator == "/": left = left / right
+                elif operator == "//": left = left // right
+                elif operator == "%": left = left % right
+                elif operator == "==": left = left == right
+                elif operator == "!=": left = left != right
+                elif operator == ">": left = left > right
+                elif operator == ">=": left = left >= right
+                elif operator == "<": left = left < right
+                elif operator == "<=": left = left <= right
+                elif operator == "and": left = bool(left) and bool(right)
+                elif operator == "or": left = bool(left) or bool(right)
+            except (TypeError, ValueError, ZeroDivisionError, OverflowError) as exc:
+                raise PrimoraError(f"I couldn't calculate that expression: {exc}") from exc
+        return left
 
 
 def _expr(source: str, variables: dict[str, object]) -> object:
-    source = _rewrite_expression(source.strip())
-    try:
-        tree = ast.parse(source, mode="eval")
-    except SyntaxError as exc:
-        raise PrimoraError(f"I couldn't understand this expression: {source}") from exc
-    allowed = (ast.Expression, ast.Constant, ast.Name, ast.Load, ast.BinOp,
-               ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod,
-               ast.Compare, ast.Eq, ast.NotEq, ast.Gt, ast.GtE, ast.Lt, ast.LtE,
-               ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.Not, ast.USub, ast.UAdd)
-    for node in ast.walk(tree):
-        if not isinstance(node, allowed):
-            raise PrimoraError("That expression uses an operation not available in this beginner version.")
-        if isinstance(node, ast.Name) and node.id not in variables:
-            raise PrimoraError(f"I don't know the value '{node.id}'. Set it before using it.")
-    try:
-        return eval(compile(tree, "<primora>", "eval"), {"__builtins__": {}}, variables)
-    except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise PrimoraError(f"I couldn't calculate that expression: {exc}") from exc
+    return _ExpressionParser(source.strip(), variables).parse()
 
 
 def run(source: str, inputs: list[str] | None = None) -> Runtime:
@@ -153,10 +219,10 @@ def run(source: str, inputs: list[str] | None = None) -> Runtime:
                     raise PrimoraError(f"Line {line_no}: write this as 'set name to value'.")
                 runtime.variables[match.group(1)] = _expr(match.group(2), runtime.variables)
             elif line.startswith("ask "):
-                match = re.fullmatch(r'ask\s+("(?:[^"\\]|\\.)*")\s+and\s+save\s+as\s+([A-Za-z_][A-Za-z0-9_]*)', line)
+                match = re.fullmatch(r'ask\s+("(?:[^"\\\\]|\\\\.)*")\s+and\s+save\s+as\s+([A-Za-z_][A-Za-z0-9_]*)', line)
                 if not match:
                     raise PrimoraError(f"Line {line_no}: write this as ask " + '"question" and save as name.')
-                prompt = ast.literal_eval(match.group(1))
+                prompt = json.loads(match.group(1))
                 try:
                     runtime.variables[match.group(2)] = runtime.input_fn(prompt)
                 except StopIteration as exc:
