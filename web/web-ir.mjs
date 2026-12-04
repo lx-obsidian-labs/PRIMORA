@@ -61,9 +61,9 @@ function validateBlock(block, path, depth, state) {
     if (typeof block.decorative !== "boolean") fail(path + ".decorative", "must be a boolean");
     if (!block.decorative) text(block.alt, path + ".alt", 1, 500);
     for (const dimension of ["width", "height"]) if (dimension in block && (!Number.isInteger(block[dimension]) || block[dimension] < 1 || block[dimension] > 10000)) fail(path + "." + dimension, "must be an integer from 1 to 10000");
-  } else if (kind === "Grid" && !/^[0-9]+(?:\\.[0-9]+)?(px|rem)$/.test(block.minItemWidth)) fail(path + ".minItemWidth", "use a CSS length in px or rem");
+  } else if (kind === "Grid" && !/^[0-9]+(?:\.[0-9]+)?(px|rem)$/.test(block.minItemWidth)) fail(path + ".minItemWidth", "use a CSS length in px or rem");
   else if (kind === "Stack" && !["vertical", "horizontal"].includes(block.direction)) fail(path + ".direction", "must be vertical or horizontal");
-  if (["Stack", "Grid"].includes(kind) && "gap" in block && !/^[0-9]+(?:\\.[0-9]+)?(?:px|rem|em)$/.test(block.gap)) fail(path + ".gap", "use a numeric CSS length with px, rem or em");
+  if (["Stack", "Grid"].includes(kind) && "gap" in block && !/^[0-9]+(?:\.[0-9]+)?(?:px|rem|em)$/.test(block.gap)) fail(path + ".gap", "use a numeric CSS length with px, rem or em");
   else if (kind === "Container" && !["narrow", "standard", "wide", "full"].includes(block.width ?? "standard")) fail(path + ".width", "unsupported container width");
   if (["Section", "Navigation"].includes(kind) && "label" in block) text(block.label, path + ".label", 1, 100);
   if (kind === "Header") text(block.brand, path + ".brand", 1, 120);
@@ -89,7 +89,7 @@ export function validateWebIR(document) {
       text(value, "$.site.theme." + group + "." + key, 1, 200);
       if (group === "colors" && !/^(?:#[0-9A-Fa-f]{3,8}|[A-Za-z]{1,30})$/.test(value)) fail("$.site.theme." + group + "." + key, "use a hex colour or CSS colour name");
       if (group === "fonts" && !/^[A-Za-z0-9 ,_'"-]{1,200}$/.test(value)) fail("$.site.theme." + group + "." + key, "font stack contains unsupported characters");
-      if (["spacing", "radius"].includes(group) && !/^[0-9]+(?:\\.[0-9]+)?(?:px|rem|em|%)$/.test(value)) fail("$.site.theme." + group + "." + key, "use a numeric CSS length with px, rem, em or %");
+      if (["spacing", "radius"].includes(group) && !/^[0-9]+(?:\.[0-9]+)?(?:px|rem|em|%)$/.test(value)) fail("$.site.theme." + group + "." + key, "use a numeric CSS length with px, rem, em or %");
       if (/[;{}<>]/.test(value)) fail("$.site.theme." + group + "." + key, "unsafe token characters");
     }
   }
