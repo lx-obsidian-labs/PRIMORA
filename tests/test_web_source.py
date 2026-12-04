@@ -69,10 +69,6 @@ class WebSourceTests(unittest.TestCase):
             parse_web_source('site "Broken"\n theme "neon"\n end\n page "Home" at "/"\n end\nend')
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-    
     def test_rejects_duplicate_routes(self):
         source = 'site "Broken"\n page "Home" at "/"\n end\n page "Again" at "/"\n end\nend'
         with self.assertRaisesRegex(WebSourceError, "routes must be unique"):
@@ -93,3 +89,7 @@ if __name__ == "__main__":
             source = f'site "Broken"\n theme "minimal"\n color {token} "{color}"\n end\n page "Home" at "/"\n end\nend'
             with self.subTest(token=token, color=color), self.assertRaises(WebSourceError):
                 parse_web_source(source)
+
+
+if __name__ == "__main__":
+    unittest.main()
