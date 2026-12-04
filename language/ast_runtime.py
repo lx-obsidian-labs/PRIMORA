@@ -6,6 +6,7 @@ Runtime capabilities (input/output) are injected by the caller.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Callable, Any
 
@@ -64,6 +65,118 @@ def _display(value: Any) -> str:
     return str(value)
 
 
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_BINARY = {"+", "-", "*", "/", "//", "%", "==", "!=", ">", ">=", "<", "<=", "and", "or"}
+_STATEMENT_FIELDS = {
+    "Show": {"kind", "span", "value"},
+    "Ask": {"kind", "span", "prompt", "target"},
+    "Set": {"kind", "span", "target", "value"},
+    "If": {"kind", "span", "condition", "then", "else"},
+    "Repeat": {"kind", "span", "count", "body"},
+}
+_EXPRESSION_FIELDS = {
+    "Literal": {"kind", "span", "value"},
+    "Identifier": {"kind", "span", "name"},
+    "UnaryExpression": {"kind", "span", "operator", "operand"},
+    "BinaryExpression": {"kind", "span", "operator", "left", "right"},
+}
+
+
+def _position(value: Any) -> bool:
+    return (isinstance(value, dict) and set(value) == {"line", "column"}
+            and type(value["line"]) is int and value["line"] >= 1
+            and type(value["column"]) is int and value["column"] >= 1)
+
+
+def _validate_span(node: dict[str, Any]) -> None:
+    span = node.get("span")
+    if not isinstance(span, dict) or set(span) != {"start", "end"}:
+        _fail("AST node has an invalid source span.")
+    if not _position(span["start"]) or not _position(span["end"]):
+        _fail("AST source positions must use positive integer line and column values.")
+    start, end = span["start"], span["end"]
+    if (end["line"], end["column"]) < (start["line"], start["column"]):
+        _fail("AST source span ends before it starts.")
+
+
+def _validate_expression(node: Any, state: dict[str, int], depth: int) -> None:
+    if depth > 64:
+        _fail("AST nesting exceeds 64 levels.")
+    state["nodes"] += 1
+    if state["nodes"] > 10000:
+        _fail("AST contains more than 10,000 nodes.")
+    if not isinstance(node, dict):
+        _fail("Expression must be an AST object.")
+    kind = node.get("kind")
+    fields = _EXPRESSION_FIELDS.get(kind)
+    if fields is None or set(node) != fields:
+        _fail("Expression node has an unknown kind or invalid fields.", node if isinstance(node, dict) else None)
+    _validate_span(node)
+    if kind == "Literal":
+        value = node["value"]
+        if not (isinstance(value, (str, bool, int, float)) and
+                (not isinstance(value, float) or math.isfinite(value))):
+            _fail("AST literal must be text, a boolean or a finite number.", node)
+        if isinstance(value, str) and len(value) > 50000:
+            _fail("AST text literal exceeds 50,000 characters.", node)
+    elif kind == "Identifier":
+        if not isinstance(node["name"], str) or not _IDENT.fullmatch(node["name"]):
+            _fail("AST identifier is invalid.", node)
+    elif kind == "UnaryExpression":
+        if node["operator"] not in {"+", "-", "not"}:
+            _fail("AST unary operator is unsupported.", node)
+        _validate_expression(node["operand"], state, depth + 1)
+    else:
+        if node["operator"] not in _BINARY:
+            _fail("AST binary operator is unsupported.", node)
+        _validate_expression(node["left"], state, depth + 1)
+        _validate_expression(node["right"], state, depth + 1)
+
+
+def _validate_statements(nodes: Any, state: dict[str, int], depth: int) -> None:
+    if depth > 64:
+        _fail("AST nesting exceeds 64 levels.")
+    if not isinstance(nodes, list):
+        _fail("AST statement block must be an array.")
+    for node in nodes:
+        state["nodes"] += 1
+        if state["nodes"] > 10000:
+            _fail("AST contains more than 10,000 nodes.")
+        if not isinstance(node, dict):
+            _fail("Statement must be an AST object.")
+        kind = node.get("kind")
+        if kind not in _STATEMENT_FIELDS or set(node) != _STATEMENT_FIELDS[kind]:
+            _fail("Statement node has an unknown kind or invalid fields.", node)
+        _validate_span(node)
+        if kind == "Show":
+            _validate_expression(node["value"], state, depth + 1)
+        elif kind == "Ask":
+            if not isinstance(node["prompt"], str) or len(node["prompt"]) > 50000:
+                _fail("Ask prompt must be text of at most 50,000 characters.", node)
+            if not isinstance(node["target"], str) or not _IDENT.fullmatch(node["target"]):
+                _fail("Ask target identifier is invalid.", node)
+        elif kind == "Set":
+            if not isinstance(node["target"], str) or not _IDENT.fullmatch(node["target"]):
+                _fail("Set target identifier is invalid.", node)
+            _validate_expression(node["value"], state, depth + 1)
+        elif kind == "If":
+            _validate_expression(node["condition"], state, depth + 1)
+            _validate_statements(node["then"], state, depth + 1)
+            _validate_statements(node["else"], state, depth + 1)
+        else:
+            _validate_expression(node["count"], state, depth + 1)
+            _validate_statements(node["body"], state, depth + 1)
+
+
+def _validate_program(program: dict[str, Any]) -> None:
+    if not isinstance(program, dict) or set(program) != {"kind", "version", "span", "body"}:
+        _fail("Expected a canonical PRIMORA AST v1 Program with exact fields.")
+    if program.get("kind") != "Program" or program.get("version") != "1":
+        _fail("Expected a canonical PRIMORA AST v1 Program.")
+    _validate_span(program)
+    _validate_statements(program["body"], {"nodes": 0}, 0)
+
+
 def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
     if not isinstance(expression, dict):
         _fail("Invalid expression node.")
@@ -90,11 +203,9 @@ def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
     if kind != "BinaryExpression":
         _fail(f"Unknown expression node '{kind}'.", expression)
 
-    # Evaluate both sides first: v0.1 defines eager boolean operators.
     left = evaluate(expression["left"], variables)
     right = evaluate(expression["right"], variables)
     operator = expression.get("operator")
-
     if operator == "and":
         return _truth(left) and _truth(right)
     if operator == "or":
@@ -103,11 +214,8 @@ def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
         equal = type(left) is type(right) and left == right
         return equal if operator == "==" else not equal
     if operator in ("<", ">", "<=", ">="):
-        if _is_number(left) and _is_number(right):
-            pass
-        elif isinstance(left, str) and isinstance(right, str):
-            pass
-        else:
+        if not ((_is_number(left) and _is_number(right)) or
+                (isinstance(left, str) and isinstance(right, str))):
             _fail("Compare two numbers or two pieces of text.", expression)
         return {"<": left < right, ">": left > right,
                 "<=": left <= right, ">=": left >= right}[operator]
@@ -130,22 +238,14 @@ def evaluate(expression: dict[str, Any], variables: dict[str, Any]) -> Any:
         elif operator == "//":
             result = math.floor(a / b)
         else:
-            # ECMAScript-style remainder: sign follows the dividend.
             result = math.fmod(a, b)
         return _finite(result, expression)
     _fail(f"Unsupported operator '{operator}'.", expression)
 
 
-def _validate_program(program: dict[str, Any]) -> None:
-    if not isinstance(program, dict) or program.get("kind") != "Program" or program.get("version") != "1":
-        _fail("Expected a canonical PRIMORA AST v1 Program.")
-    if not isinstance(program.get("body"), list):
-        _fail("Program body must be a list.")
-
-
 def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | None = None,
             context: RuntimeContext | None = None) -> RuntimeContext:
-    """Execute a canonical AST. No source parsing or host eval is performed."""
+    """Execute a canonical AST after strict structural validation."""
     _validate_program(program)
     if context is None:
         values = iter(inputs or []) if not callable(inputs) else None
@@ -168,7 +268,7 @@ def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | 
             _fail("Execution nesting exceeds 64 levels.")
         for statement in nodes:
             tick(statement)
-            kind = statement.get("kind")
+            kind = statement["kind"]
             if kind == "Show":
                 if len(context.output) >= context.output_limit:
                     _fail(f"Output limit reached ({context.output_limit} lines).", statement)
@@ -194,8 +294,6 @@ def execute(program: dict[str, Any], inputs: list[str] | Callable[[str], str] | 
                     _fail(f"repeat needs a whole number from 0 to {context.repeat_limit}.", statement)
                 for _ in range(count):
                     statements(statement["body"], depth + 1)
-            else:
-                _fail(f"Unknown statement node '{kind}'.", statement)
 
     statements(program["body"])
     return context
