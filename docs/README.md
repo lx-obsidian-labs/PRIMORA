@@ -11,6 +11,7 @@ PRIMORA is a beginner-first programming language and a related mathematical/comp
 3. [Formal grammar and AST v1](../language/PRIMORA_GRAMMAR_AND_AST_V1.md)
 4. [AST JSON Schema](../language/ast-v1.schema.json)
 5. [Current executable subset](../language/SHARED_GRAMMAR_AND_SEMANTICS.md)
+6. [Portable numeric semantics v1](../language/NUMERIC_SEMANTICS_V1.md)
 6. [Runtime and compiler architecture](RUNTIME_AND_COMPILER_ARCHITECTURE.md)
 7. [Visual editor contract](VISUAL_EDITOR_CONTRACT.md)
 8. [Platform architecture](PLATFORM_ARCHITECTURE.md)
