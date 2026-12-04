@@ -40,6 +40,9 @@ class WebSourceTests(unittest.TestCase):
             self.assertIn('property="og:title"', home)
             self.assertIn('name="description"', home)
             self.assertIn("Discover SOLE DISTRICT footwear", home)
+            self.assertIn("Main navigation", home)
+            self.assertIn("Main navigation", shop)
+            self.assertIn("Browse shoes", (output / "contact" / "index.html").read_text(encoding="utf-8"))
             self.assertTrue((output / "sitemap.xml").exists())
 
     def test_cli_check_accepts_native_website_source(self):
