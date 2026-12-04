@@ -5,8 +5,10 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+
 class PrimoraError(Exception):
     pass
+
 
 @dataclass
 class Runtime:
@@ -14,12 +16,56 @@ class Runtime:
     variables: dict[str, object]
     input_fn: Callable[[str], str]
 
+
+def _rewrite_expression(source: str) -> str:
+    """Translate PRIMORA words only outside quoted string literals."""
+    phrases = (
+        ("is at least", ">="),
+        ("is at most", "<="),
+        ("is greater than", ">"),
+        ("is less than", "<"),
+        ("is not", "!="),
+        ("is", "=="),
+    )
+
+    def rewrite_code(segment: str) -> str:
+        for phrase, symbol in phrases:
+            segment = re.sub(rf"\b{phrase}\b", symbol, segment)
+        segment = re.sub(r"\btrue\b", "True", segment, flags=re.IGNORECASE)
+        segment = re.sub(r"\bfalse\b", "False", segment, flags=re.IGNORECASE)
+        return segment
+
+    parts: list[str] = []
+    code_start = 0
+    quote: str | None = None
+    escaped = False
+
+    for position, character in enumerate(source):
+        if quote is None:
+            if character in ('"', "'"):
+                parts.append(rewrite_code(source[code_start:position]))
+                code_start = position
+                quote = character
+                escaped = False
+        elif escaped:
+            escaped = False
+        elif character == "\\":
+            escaped = True
+        elif character == quote:
+            parts.append(source[code_start:position + 1])
+            code_start = position + 1
+            quote = None
+
+    if quote is None:
+        parts.append(rewrite_code(source[code_start:]))
+    else:
+        # Leave malformed strings untouched so the parser can report them.
+        parts.append(source[code_start:])
+    return "".join(parts)
+
+
 def _expr(source: str, variables: dict[str, object]) -> object:
-    source = source.strip()
-    for phrase, symbol in (("is at least", ">="), ("is at most", "<="),
-                           ("is greater than", ">"), ("is less than", "<"),
-                           ("is not", "!="), ("is", "==")):
-        source = re.sub(rf"\b{phrase}\b", symbol, source)
+    source = _rewrite_expression(source.strip())
     try:
         tree = ast.parse(source, mode="eval")
     except SyntaxError as exc:
@@ -37,6 +83,7 @@ def _expr(source: str, variables: dict[str, object]) -> object:
         return eval(compile(tree, "<primora>", "eval"), {"__builtins__": {}}, variables)
     except (TypeError, ValueError, ZeroDivisionError) as exc:
         raise PrimoraError(f"I couldn't calculate that expression: {exc}") from exc
+
 
 def run(source: str, inputs: list[str] | None = None) -> Runtime:
     lines = [(i, s.strip()) for i, s in enumerate(source.splitlines(), 1)
