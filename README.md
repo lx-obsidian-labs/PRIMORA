@@ -4,21 +4,32 @@ PRIMORA is an LX Obsidian Labs research initiative exploring whether prime-numbe
 
 PRIMORA is also being developed as a beginner-first programming language. Its native source extension is .pri. The language is intended to be formally specified, portable across runtimes and accessible through both text and visual authoring.
 
+## Install the Python prototype
+
+PRIMORA has an experimental pip-installable package and a command-line tool. See the [installation guide](INSTALLATION.md). Install directly from GitHub with:
+
+~~~bash
+python -m pip install "git+https://github.com/lx-obsidian-labs/PRIMORA.git"
+pri --version
+~~~
+
+The package distribution is named primora-lang and the terminal command is pri. A release has not yet been published to PyPI.
+
 ## Try the browser prototype
 
 Open [web/index.html](web/index.html) or read [web/README.md](web/README.md). The current playground edits and runs a limited language subset locally in the browser, supports starter examples and opens/saves .pri files. It has no server-side code execution.
 
 ## Current status
 
-PRIMORA remains in the research and early language-prototype phase. The repository now contains a beginner language specification, a shared execution conformance corpus, a formal grammar/AST target contract and contributor architecture documentation.
+PRIMORA remains in the research and early language-prototype phase. The repository contains a beginner language specification, a shared execution conformance corpus, a formal grammar/AST contract, a Python package and a browser Studio.
 
 Important implementation distinction:
-- Python and JavaScript runtimes are separate source parsers/evaluators.
-- Both are tested against a shared finite execution corpus.
-- The canonical AST contract is specified, but both runtimes have not yet been refactored to parse and execute that AST.
-- The browser playground is not a hostile-code sandbox.
+- The Python CLI and browser Studio both parse .pri source into canonical AST v1 and execute through their respective AST runtimes.
+- Both runtimes are tested against a shared finite execution corpus; this does not prove complete semantic equivalence.
+- The Python package is an experimental interpreter distribution, not a standalone native compiler.
+- The browser playground and Python runtime are not hostile-code sandboxes.
 - The visual node editor and hosted distributed execution platform are planned architecture, not deployed services.
-- No final compiler architecture, security guarantee, mathematical novelty or performance advantage is claimed.
+- No mathematical novelty or performance advantage is claimed without independent validation.
 
 Research separates established mathematics, hypotheses, engineering proposals, observations, rejected claims and formally verified results. Prime-based mechanisms must be compared with conventional baselines before they are adopted.
 
@@ -27,11 +38,13 @@ Research separates established mathematics, hypotheses, engineering proposals, o
 Start with the [engineering documentation index](docs/README.md).
 
 Core documents:
+- [Installation guide](INSTALLATION.md)
 - [Language handbook](language/LANGUAGE_HANDBOOK.md)
 - [Beginner language specification](language/BEGINNER_LANGUAGE_SPEC.md)
 - [Formal grammar and AST v1](language/PRIMORA_GRAMMAR_AND_AST_V1.md)
 - [AST JSON Schema](language/ast-v1.schema.json)
 - [Current shared grammar and semantics](language/SHARED_GRAMMAR_AND_SEMANTICS.md)
+- [Portable numeric semantics v1](language/NUMERIC_SEMANTICS_V1.md)
 - [Runtime and compiler architecture](docs/RUNTIME_AND_COMPILER_ARCHITECTURE.md)
 - [Visual editor contract](docs/VISUAL_EDITOR_CONTRACT.md)
 - [Platform architecture: jobs, tickets, load balancing, indexing and caching](docs/PLATFORM_ARCHITECTURE.md)
@@ -41,9 +54,10 @@ Core documents:
 
 ## Development
 
-Run Python tests from the repository root:
+Install the project and run Python tests from the repository root:
 
 ~~~bash
+python -m pip install -e .
 python -m unittest discover -s tests -v
 ~~~
 
@@ -53,8 +67,8 @@ Run browser-engine conformance tests with Node.js:
 node --test tests/browser_conformance.test.mjs
 ~~~
 
-The CI workflow runs Python tests, JavaScript syntax checks, shared browser conformance tests and the mathematical baseline experiment.
+The CI workflow tests the package installation, Python suite, JavaScript syntax, shared browser conformance and mathematical baseline experiment.
 
 ## Safety notice
 
-The web playground is a learning prototype, not a hostile-code sandbox. Do not run untrusted programs or place secrets in source code. Language-level parsing restrictions and finite test results are not substitutes for process isolation, capability enforcement and independent security review.
+The browser playground and Python runtime are learning prototypes, not hostile-code sandboxes. Do not run untrusted programs or place secrets in source code. Language-level parsing restrictions and finite test results are not substitutes for process isolation, capability enforcement and independent security review.
