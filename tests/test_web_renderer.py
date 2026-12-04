@@ -20,7 +20,7 @@ class WebRendererTests(unittest.TestCase):
             (assets / "hero.webp").write_bytes(b"fake-webp-content")
             output = Path(temp) / "dist"
             result = build_static_site(self.document, output, asset_manifest={"studio-hero": "hero.webp"}, assets_dir=assets)
-            self.assertEqual(result["pages"], 2)
+            self.assertEqual(result["pages"], 3)
             home = (output / "index.html").read_text(encoding="utf-8")
             work = (output / "work" / "index.html").read_text(encoding="utf-8")
             self.assertIn("<h1>Build something remarkable.</h1>", home)
@@ -40,6 +40,14 @@ class WebRendererTests(unittest.TestCase):
             rendered = (output / "index.html").read_text(encoding="utf-8")
             self.assertIn("&lt;script&gt;", rendered)
             self.assertNotIn("<script>alert", rendered)
+
+    def test_unresolved_internal_route_fails_build(self):
+        self.document["site"]["pages"][0]["blocks"].append({"kind": "Link", "label": "Missing", "to": "/missing"})
+        with tempfile.TemporaryDirectory() as temp:
+            assets = Path(temp) / "assets"; assets.mkdir()
+            (assets / "hero.webp").write_bytes(b"fake")
+            with self.assertRaisesRegex(WebIRValidationError, "does not resolve"):
+                build_static_site(self.document, Path(temp) / "dist", asset_manifest={"studio-hero": "hero.webp"}, assets_dir=assets)
 
     def test_missing_image_asset_fails_build(self):
         with tempfile.TemporaryDirectory() as temp:
