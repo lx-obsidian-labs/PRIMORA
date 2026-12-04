@@ -41,7 +41,7 @@ The readable vocabulary is a design choice. Strict parsing is essential: source 
 | Component | Responsibility | Current maturity |
 |---|---|---|
 | Language | Syntax, values and semantics | Early v0.1 specification |
-| Engine | Lexer, parser, AST, evaluator and runtime | Separate Python and JS prototypes |
+| Engine | Lexer, parser, AST, evaluator and runtime | Legacy source runtimes plus new AST runtime prototypes |
 | Studio | Browser text editing and local execution | Prototype |
 | Visual | Node-based authoring over canonical AST | Planned |
 | Platform | Hosted jobs, tickets, workers, storage and caches | Proposed |
@@ -141,7 +141,7 @@ set answer to 40 + 2
 show answer
 ~~~
 
-The expression is evaluated and converted to the runtime display representation. Output order is preserved. Output limits are host policy and must be documented.
+The expression is evaluated and converted to the runtime display representation. Output order is preserved. The AST evaluator prototypes currently default to a 1,000-line output limit and 10,000 execution steps; hosts may supply stricter limits.
 
 ### ask
 
@@ -186,7 +186,7 @@ repeat 3 times
 end
 ~~~
 
-The intended semantics evaluate the count once on loop entry. It must be a non-negative whole number. Negative, fractional or excessive counts are rejected. The current browser engine limits one repeat count to 1,000. There is no while, break or continue in v0.1.
+The intended semantics evaluate the count once on loop entry. It must be a non-negative whole number. Negative, fractional or excessive counts are rejected. The AST evaluator prototypes limit one repeat count to 1,000. There is no while, break or continue in v0.1.
 
 ## 5. Values and expressions
 
@@ -233,9 +233,9 @@ Natural comparison phrases in the current runtime include is at least, is at mos
 | * | Numeric multiplication |
 | / | Numeric division |
 | // | Floor division |
-| % | Remainder |
+| % | Remainder; AST runtime prototypes use JavaScript-style sign (same sign as dividend) |
 
-Mixed string-number addition is rejected. Division by zero is an error. Python and JavaScript have different numeric models, so host defaults must not accidentally become PRIMORA semantics.
+Mixed string-number addition is rejected. Division by zero is an error. Python and JavaScript have different numeric models. The AST evaluator prototypes reject non-finite results, use floor division for `//`, and use JavaScript-style remainder for `%`; integer precision and full display/rounding portability remain open specification work.
 
 ### Comparisons
 
@@ -251,7 +251,7 @@ Target truth rules:
 - empty text is false;
 - non-empty text is true.
 
-The v0.1 target uses eager evaluation for and/or: both operands are evaluated. Short-circuit evaluation is deferred until specified and implemented identically across runtimes. A future version may choose strict Boolean operands instead of general truthiness.
+The AST runtime prototypes implement eager evaluation for and/or: both operands are evaluated. Short-circuit evaluation is deferred until specified and implemented identically across runtimes. A future version may choose strict Boolean operands instead of general truthiness.
 
 ## 6. Blocks, parsing and diagnostics
 
