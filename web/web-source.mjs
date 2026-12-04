@@ -32,40 +32,7 @@ export function parseWebSource(source) {
         for(const c of children){if(c.kind!=="Color") throw new WebSourceError(`Line ${c.line}: only color tokens are allowed inside theme.`);tokens.colors[c.name]=c.value;}
         n={kind:"Theme",preset,tokens,children:[]};
       } else if(word==="component" && context==="site") {
-        m=match(text,`^component\\s+(${quoted})(?:\\s*\\(([^)]*)\\))?// Native PRIMORA website source parser. Emits WebsiteProgram AST v2.
-export class WebSourceError extends Error {}
-const presets = {
-  streetwear: { colors: { primary: "#D6FF3F", background: "#10110E", surface: "#1B1D18", text: "#F5F5EF", muted: "#B4B8AA", border: "#34382D" }, fonts: { body: "Arial, sans-serif", heading: "Arial, sans-serif" }, spacing: { section: "5rem" }, radius: { card: "1.25rem" } },
-  minimal: { colors: { primary: "#222222", background: "#FFFFFF", surface: "#F5F5F5", text: "#171717", muted: "#666666", border: "#DDDDDD" }, fonts: { body: "Arial, sans-serif", heading: "Arial, sans-serif" }, spacing: { section: "4rem" }, radius: { card: "0.5rem" } },
-  studio: { colors: { primary: "#2E6BFF", background: "#0B0B0F", surface: "#171923", text: "#F7F8FA", muted: "#A7ADBA", border: "#303544" }, fonts: { body: "Arial, sans-serif", heading: "Arial, sans-serif" }, spacing: { section: "5rem" }, radius: { card: "1rem" } },
-};
-const quoted = '"(?:\\\\.|[^"\\\\])*"';
-function str(raw, line) { try { const v = JSON.parse(raw); if (typeof v !== "string") throw 0; return v; } catch { throw new WebSourceError(`Line ${line}: invalid quoted string.`); } }
-function match(line, pattern) { return line.match(new RegExp(pattern, "i")); }
-export function parseWebSource(source) {
-  if (typeof source !== "string") throw new TypeError("PRIMORA website source must be text.");
-  if (source.length > 50000) throw new WebSourceError("Website source exceeds the 50,000-character limit.");
-  const lines = source.split(/\r?\n/).map((raw,i)=>({line:i+1,text:raw.trim()})).filter(x=>x.text && !x.text.startsWith("#"));
-  if (!lines.length || !/^site\s/.test(lines[0].text)) throw new WebSourceError('Line 1: a website project must begin with site "Your brand".');
-  let i=0;
-  function parseBlock(context, depth=0) {
-    if (depth>24) throw new WebSourceError("Website blocks are nested too deeply (24 limit).");
-    const out=[];
-    while(i<lines.length) {
-      const {line,text}=lines[i], word=text.split(/\s+/)[0].toLowerCase();
-      if(word==="end") break;
-      i++;
-      let n=null, m;
-      if(word==="site" && context==="root") {
-        m=match(text,`^site\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write site "Brand name".`);
-        n={kind:"Site",name:str(m[1],line),children:parseBlock("site",depth+1)};
-      } else if(word==="theme" && context==="site") {
-        m=match(text,`^theme\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write theme "streetwear".`);
-        const preset=str(m[1],line).toLowerCase(); if(!presets[preset]) throw new WebSourceError(`Line ${line}: unknown theme '${preset}'.`);
-        const children=parseBlock("theme",depth+1), tokens=structuredClone(presets[preset]);
-        for(const c of children){if(c.kind!=="Color") throw new WebSourceError(`Line ${c.line}: only color tokens are allowed inside theme.`);tokens.colors[c.name]=c.value;}
-        n={kind:"Theme",preset,tokens,children:[]};
-); if(!m) throw new WebSourceError(`Line ${line}: write component SiteHeader (brand, shop_route).`);
+        m=match(text,`^component\\s+(${quoted})(?:\\s*\\(([^)]*)\\))?$`); if(!m) throw new WebSourceError(`Line ${line}: write component SiteHeader (brand, shop_route).`);
         const name=str(m[1],line), params=(m[2]||"").split(",").map(x=>x.trim()).filter(Boolean);
         if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) || params.length>20 || params.some(x=>!/^[A-Za-z][A-Za-z0-9_]*$/.test(x)) || new Set(params).size!==params.length) throw new WebSourceError(`Line ${line}: component name or parameter list is invalid.`);
         n={kind:"ComponentDefinition",name,parameters:params,children:parseBlock("component",depth+1)};
