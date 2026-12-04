@@ -153,7 +153,7 @@ def validate_web_ir(document: Any) -> dict[str, Any]:
             _text(value, f"$.site.theme.{group}.{key}", 1, 200)
             if group == "colors" and not re.fullmatch(r"(?:#[0-9A-Fa-f]{3,8}|[A-Za-z]{1,30})", value):
                 _fail(f"$.site.theme.{group}.{key}", "use a hex colour or CSS colour name")
-            if group == "fonts" and not re.fullmatch(r"""[A-Za-z0-9 ,_'"-]{1,200}""", value):
+            if group == "fonts" and not re.fullmatch(r"[A-Za-z0-9 ,_-]{1,200}", value):
                 _fail(f"$.site.theme.{group}.{key}", "font stack contains unsupported characters")
             if group in {"spacing", "radius"} and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em|%)", value):
                 _fail(f"$.site.theme.{group}.{key}", "use a numeric CSS length with px, rem, em or %")
