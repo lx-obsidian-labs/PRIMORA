@@ -228,7 +228,7 @@ def parse_web_source(source: str) -> dict[str, Any]:
                 raise WebSourceError(f"Line {use['line']}: component {use['name']!r} properties mismatch; missing={missing}, unknown={extra}.")
             for key, value in use["props"].items():
                 kind = signature[key]
-                valid = kind == "text" or (kind == "number" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?", value)) or (kind == "boolean" and value in {"true", "false"}) or (kind == "route" and value.startswith("/") and not value.startswith("//"))
+                valid = kind == "text" or (kind == "number" and re.fullmatch(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?", value)) or (kind == "boolean" and value in {"true", "false"}) or (kind == "route" and value.startswith("/") and not value.startswith("//"))
                 if not valid: raise WebSourceError(f"Line {use['line']}: property {key!r} must be a valid {kind} value.")
                 if len(value) > 1000: raise WebSourceError(f"Line {use['line']}: component properties are limited to 1000 characters.")
     if len(themes) > 1: raise WebSourceError("A site may define only one theme block.")
