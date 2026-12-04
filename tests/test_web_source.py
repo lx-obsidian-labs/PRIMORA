@@ -94,6 +94,19 @@ class WebSourceTests(unittest.TestCase):
                 parse_web_source(source)
 
 
+    def test_renderer_emits_search_and_social_metadata(self):
+        source = 'site "Meta"\\n page "Home" at "/"\\n description "A clear summary."\\n canonical "https://example.com/"\\n heading 1 "Hello"\\n end\\nend'
+        document = website_ast_to_ir(parse_web_source(source))
+        with tempfile.TemporaryDirectory() as temp:
+            build_static_site(document, temp)
+            html = (Path(temp) / "index.html").read_text(encoding="utf-8")
+            self.assertIn('name="description" content="A clear summary."', html)
+            self.assertIn('property="og:title"', html)
+            self.assertIn('property="og:description" content="A clear summary."', html)
+            self.assertIn('name="twitter:card" content="summary"', html)
+            self.assertIn('rel="canonical" href="https://example.com/"', html)
+
+
 if __name__ == "__main__":
     unittest.main()
 
