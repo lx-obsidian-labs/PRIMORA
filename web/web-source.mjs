@@ -102,7 +102,7 @@ export function parseWebSource(source) {
   const routes=pages.map(p=>p.route);
   for(const page of pages) if(page.route!=="/" && !/^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*$/.test(page.route)) throw new WebSourceError(`Line ${page.line}: route must use lowercase URL-safe path segments, e.g. /about-us.`);
   if(new Set(routes).size!==routes.length) throw new WebSourceError("Page routes must be unique.");
-  function validateTargets(nodes){for(const node of nodes){if(["Link","Button"].includes(node.kind) && !routes.includes(node.to)) throw new WebSourceError(`Line ${node.line}: link target '${node.to}' does not match a page route.`);validateTargets(node.children||[]);}}
+  function validateTargets(nodes){for(const node of nodes){if(["Link","Button"].includes(node.kind) && node.to.startsWith("/") && !routes.includes(node.to)) throw new WebSourceError(`Line ${node.line}: link target '${node.to}' does not match a page route.`);validateTargets(node.children||[]);}}
   for(const page of pages) validateTargets(page.children);
   return {kind:"WebsiteProgram",version:"2",body:site};
 }
