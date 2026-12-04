@@ -13,12 +13,11 @@ class AstRuntimeTests(unittest.TestCase):
     def test_shared_corpus_runs_from_ast(self):
         for case in CASES:
             with self.subTest(case=case["name"]):
-                ast = parse(case["source"])
                 if case.get("error"):
                     with self.assertRaises((PrimoraRuntimeError, ParseError)):
-                        execute(ast, case.get("inputs", []))
+                        execute(parse(case["source"]), case.get("inputs", []))
                 else:
-                    result = execute(ast, case.get("inputs", []))
+                    result = execute(parse(case["source"]), case.get("inputs", []))
                     self.assertEqual(result.output, case.get("output", []), case["name"])
                     for name, value in case.get("variables", {}).items():
                         self.assertEqual(result.variables[name], value, case["name"])
