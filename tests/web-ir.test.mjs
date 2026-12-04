@@ -37,3 +37,13 @@ test("unsafe theme CSS values are rejected", () => {
   const doc = clone(fixture); doc.site.theme.colors.primary = "red;background:url(https://evil.example)";
   assert.throws(() => validateWebIR(doc), /hex colour or CSS colour name/);
 });
+
+test("rich content nodes validate in the shared IR", () => {
+  const doc = clone(fixture);
+  doc.site.pages[0].blocks.push({ kind: "Quote", text: "Comfort first.", citation: "SOLE DISTRICT" }, { kind: "List", ordered: true, items: ["Cushioned sole", "Breathable upper"] }, { kind: "Divider" }, { kind: "Badge", label: "New arrival", variant: "success" });
+  assert.equal(validateWebIR(doc).kind, "WebSite");
+});
+test("empty rich content lists are rejected", () => {
+  const doc = clone(fixture); doc.site.pages[0].blocks.push({ kind: "List", items: [] });
+  assert.throws(() => validateWebIR(doc), /1..100 list items/);
+});
