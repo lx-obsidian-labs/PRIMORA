@@ -16,3 +16,13 @@ test("JavaScript website parser emits AST v2 and lowers to valid Web IR", () => 
 test("JavaScript website parser rejects unclosed blocks", () => {
   assert.throws(() => parseWebSource('site "Broken"\n page "Home" at "/"\n heading 1 "Hello"\nend'), /needs 'end'/);
 });
+
+test("JavaScript parser rejects duplicate routes and unsafe paths", () => {
+  assert.throws(() => parseWebSource('site "X"\n page "A" at "/"\n end\n page "B" at "/"\n end\nend'), /routes must be unique/);
+  assert.throws(() => parseWebSource('site "X"\n page "A" at "/../admin"\n end\nend'), /URL-safe/);
+});
+test("JavaScript parser rejects dangling links and invalid theme tokens", () => {
+  assert.throws(() => parseWebSource('site "X"\n page "A" at "/"\n button "Go" to "/missing"\n end\nend'), /does not match a page route/);
+  assert.throws(() => parseWebSource('site "X"\n theme "minimal"\n color neon "#FFFFFF"\n end\n page "A" at "/"\n end\nend'), /unknown color token/);
+  assert.throws(() => parseWebSource('site "X"\n theme "minimal"\n color primary "red"\n end\n page "A" at "/"\n end\nend'), /#RRGGBB/);
+});
