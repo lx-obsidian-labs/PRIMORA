@@ -33,8 +33,9 @@ export function parseWebSource(source) {
         n={kind:"Theme",preset,tokens,children:[]};
       } else if(word==="component" && context==="site") {
         m=match(text,`^component\\s+(${quoted})(?:\\s*\\(([^)]*)\\))?$`); if(!m) throw new WebSourceError(`Line ${line}: write component SiteHeader (brand, shop_route).`);
-        const name=str(m[1],line), params=(m[2]||"").split(",").map(x=>x.trim()).filter(Boolean);
-        if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) || params.length>20 || params.some(x=>!/^[A-Za-z][A-Za-z0-9_]*$/.test(x)) || new Set(params).size!==params.length) throw new WebSourceError(`Line ${line}: component name or parameter list is invalid.`);
+        const name=str(m[1],line), rawParams=(m[2]||"").split(",").map(x=>x.trim()).filter(Boolean);
+        const params=rawParams.map(part=>{const bits=part.split(":").map(x=>x.trim());if(bits.length>2)throw new WebSourceError("Line "+line+": property syntax is name or name: text|number|boolean|route.");const type=(bits[1]||"text").toLowerCase();if(!["text","number","boolean","route"].includes(type))throw new WebSourceError("Line "+line+": unknown property type "+type+".");return {name:bits[0],type};});
+        if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) || params.length>20 || params.some(x=>!/^[A-Za-z][A-Za-z0-9_]*$/.test(x.name)) || new Set(params.map(x=>x.name)).size!==params.length) throw new WebSourceError("Line "+line+": component name or parameter list is invalid.");
         n={kind:"ComponentDefinition",name,parameters:params,children:parseBlock("component",depth+1)};
       } else if(word==="page" && context==="site") {
         m=match(text,`^page\\s+(${quoted})\\s+at\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write page "Home" at "/".`);
@@ -111,8 +112,9 @@ export function parseWebSource(source) {
   const componentMap=new Map(components.map(x=>[x.name,x]));
   for(const page of pages) for(const use of page.children.filter(x=>x.kind==="ComponentUse")) {
     const definition=componentMap.get(use.name); if(!definition) throw new WebSourceError(`Line ${use.line}: unknown component ${use.name}.`);
-    const expected=new Set(definition.parameters), supplied=new Set(Object.keys(use.props));
-    if(expected.size!==supplied.size || [...expected].some(x=>!supplied.has(x))) {const missing=[...expected].filter(x=>!supplied.has(x)),extra=[...supplied].filter(x=>!expected.has(x));throw new WebSourceError(`Line ${use.line}: component ${use.name} properties mismatch; missing=${missing}, unknown=${extra}.`);}
+    const signature=new Map(definition.parameters.map(p=>[p.name,p.type])), expected=new Set(signature.keys()), supplied=new Set(Object.keys(use.props));
+    if(expected.size!==supplied.size || [...expected].some(x=>!supplied.has(x))) {const missing=[...expected].filter(x=>!supplied.has(x)),extra=[...supplied].filter(x=>!expected.has(x));throw new WebSourceError("Line "+use.line+": component "+use.name+" properties mismatch; missing="+missing+", unknown="+extra+".");}
+    for(const [key,value] of Object.entries(use.props)){const type=signature.get(key),valid=type==="text"||(type==="number"&&/^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/.test(value))||(type==="boolean"&&["true","false"].includes(value))||(type==="route"&&value.startsWith("/")&&!value.startsWith("//"));if(!valid)throw new WebSourceError("Line "+use.line+": property "+key+" must be a valid "+type+" value.");if(value.length>1000)throw new WebSourceError("Line "+use.line+": component properties are limited to 1000 characters.");}
   }
   if(themes.length>1) throw new WebSourceError("A site may define only one theme block.");
   if(pages.length<1 || pages.length>100) throw new WebSourceError("A site must define between 1 and 100 pages.");
