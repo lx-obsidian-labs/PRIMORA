@@ -71,6 +71,28 @@ def occupancy_cv(points: list[tuple[float, float]], bins: int = 16) -> float:
     return statistics.pstdev(counts) / mean if mean else 0.0
 
 
+def random_seed_sweep(sample_count: int = 512, seed_count: int = 30) -> dict:
+    """Compare one fixed Halton set with a reproducible ensemble of random sets."""
+    halton_points = [halton(i + 1, (2, 3)) for i in range(sample_count)]
+    random_minima: list[float] = []
+    random_occupancies: list[float] = []
+    for seed in range(seed_count):
+        rng = random.Random(seed)
+        points = [(rng.random(), rng.random()) for _ in range(sample_count)]
+        random_minima.append(min_pair_distance(points))
+        random_occupancies.append(occupancy_cv(points))
+    return {
+        "sample_count": sample_count,
+        "random_seed_range": [0, seed_count - 1],
+        "halton_minimum_pair_distance": min_pair_distance(halton_points),
+        "random_minimum_pair_distance_mean": statistics.mean(random_minima),
+        "random_minimum_pair_distance_sd": statistics.pstdev(random_minima),
+        "halton_occupancy_cv": occupancy_cv(halton_points),
+        "random_occupancy_cv_mean": statistics.mean(random_occupancies),
+        "random_occupancy_cv_sd": statistics.pstdev(random_occupancies),
+    }
+
+
 def run() -> dict:
     primes = prime_list(30)
 
@@ -143,6 +165,7 @@ def run() -> dict:
             "placement, or a new prime-space law."
         ),
         "status": "PARTIAL: reproducible point-distribution baseline executed",
+        "random_seed_sweep": random_seed_sweep(),
     }
 
     # Candidate prime-derived UI tokens are generated, not assessed for
