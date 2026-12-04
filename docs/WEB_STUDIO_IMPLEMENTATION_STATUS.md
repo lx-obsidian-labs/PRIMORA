@@ -11,7 +11,7 @@
 - Shared multi-page fixture: tests/fixtures/web-site-v1.json.
 - Python static renderer: language/web_renderer.py.
 - pri build-web command for building a validated Web Document IR JSON file.
-- Tests for unknown node rejection, unsafe URL schemes, duplicate routes, image alternative text, CSS token injection, route resolution, asset traversal, escaping and multi-page output.
+- Tests for unknown node rejection, unsafe URL schemes, duplicate routes, image alternative text, CSS token injection, route resolution, asset traversal, escaping, multi-page output, and rich content nodes (Quote, List, Divider, Badge).
 - CI runs the Python test suite and JavaScript Web IR conformance tests.
 
 ## Current build command
@@ -40,7 +40,7 @@ The renderer currently emits static HTML, CSS, a sitemap, robots.txt and a deter
 - The website authoring grammar is not yet available in .pri; JSON IR is the temporary input.
 - Python is the authoritative static renderer. The browser runtime currently validates the same IR but does not independently render/export it.
 - No visual editor, live canvas, drag-and-drop, undo/redo, asset manager UI or Cloudflare deployment adapter exists yet.
-- Forms are not included in the first renderer subset.
+- Forms are not included in the first renderer subset.\n- Rich content includes Quote, ordered/unordered List, Divider and styled Badge nodes. These are content primitives, not interactive widgets.
 - Browser-level accessibility, responsive visual regression and performance audits remain outstanding.
 - The JSON Schema and the hand-written validators must continue to be checked against the same positive and negative fixtures. CI passing is required before treating a change as conformant.
 
