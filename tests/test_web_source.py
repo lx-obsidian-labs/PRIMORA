@@ -1,10 +1,13 @@
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 
 from language.web_source import WebSourceError, parse_web_source, website_ast_to_ir
 from language.web_renderer import build_static_site
 from language.web_ir import validate_web_ir
+from primora.cli import main
 
 SOURCE = Path(__file__).parent / "fixtures" / "sole-district.pri"
 
@@ -35,6 +38,27 @@ class WebSourceTests(unittest.TestCase):
             self.assertIn("<h1>MAKE EVERY STEP COUNT.</h1>", home)
             self.assertIn("District Runner", shop)
             self.assertTrue((output / "sitemap.xml").exists())
+
+    def test_cli_check_accepts_native_website_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "store.pri"
+            path.write_text(self.source, encoding="utf-8")
+            output = StringIO()
+            with redirect_stdout(output):
+                code = main(["check", str(path)])
+            self.assertEqual(code, 0)
+            self.assertIn("Website AST v2", output.getvalue())
+
+    def test_cli_build_web_accepts_native_pri_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "store.pri"
+            path.write_text(self.source, encoding="utf-8")
+            output = Path(temp) / "dist"
+            with redirect_stdout(StringIO()):
+                code = main(["build-web", str(path), "--out", str(output)])
+            self.assertEqual(code, 0)
+            self.assertTrue((output / "index.html").exists())
+            self.assertTrue((output / "shop" / "index.html").exists())
 
     def test_rejects_missing_block_end(self):
         with self.assertRaisesRegex(WebSourceError, "needs 'end'"):
