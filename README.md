@@ -2,9 +2,11 @@
 
 **PRIMORA** is an LX Obsidian Labs research initiative exploring whether prime-number relationships can provide a rigorous framework for representing information, organising computational operations, coordinating execution and generating spatial structures.
 
+PRIMORA is also being developed as a beginner-first programming language: its first syntax aims to read like clear instructions rather than conventional programming boilerplate.
+
 ## Current status
 
-PRIMORA is in the mathematical research and validation phase. No compiler architecture, language semantics or performance claims are final.
+PRIMORA is in the research and early language-prototype phase. No compiler architecture, final language semantics or performance claims are frozen.
 
 The research explicitly separates:
 - established mathematics;
@@ -13,20 +15,41 @@ The research explicitly separates:
 - experimental observations;
 - rejected or unresolved claims.
 
-## Validation programme
+## Beginner language
+
+See:
+- [Beginner language specification](language/BEGINNER_LANGUAGE_SPEC.md)
+- [Language prototype quickstart](language/README.md)
+- [First example program](language/examples/hello.prm)
+- [Beginner usability test protocol](language/LEARNING_AND_USABILITY_TESTS.md)
+- [Experimental reference interpreter](language/interpreter.py)
+
+The first prototype supports display, input, variables, arithmetic, conditions, repetition and nested blocks. It is not a production runtime.
+
+## Mathematical validation
 
 See:
 - [Research validation plan](research/VALIDATION_PLAN.md)
+- [1093 and 3511 investigation](research/1093-3511-wieferich-investigation.md)
+- [Joint modular structure and CRT result](research/joint-modular-structure-1093-3511.md)
 - [Baseline test harness](experiments/baseline_validation.py)
 - [Baseline test report](results/baseline-2026-12-04.md)
 
-Run the dependency-free baseline tests:
+Run the baseline experiment:
 
 ```bash
 python experiments/baseline_validation.py
 ```
 
-A passing test validates only the narrow property it measures. It does not prove the proposed unified theory.
+Run the language and mathematical unit tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs both commands on pushes and pull requests targeting `main`.
+
+A passing test validates only the narrow property it measures. It does not prove the proposed unified theory or show that PRIMORA is easier to learn without human usability evidence.
 
 ## Research principles
 
