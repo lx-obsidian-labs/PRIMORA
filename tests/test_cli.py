@@ -9,7 +9,7 @@ class CliTests(unittest.TestCase):
     def test_cli_runs_program_through_canonical_ast_runtime(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "hello.pri"
-            source.write_text('set name to "PRIMORA"\\nshow "Hello, " + name\\n', encoding="utf-8")
+            source.write_text("\\n".join(['set name to "PRIMORA"', 'show "Hello, " + name']) + "\\n", encoding="utf-8")
             result = subprocess.run([sys.executable, "-m", "primora.cli", "run", str(source)], text=True, capture_output=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(), "Hello, PRIMORA")
