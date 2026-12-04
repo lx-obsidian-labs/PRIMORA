@@ -50,7 +50,8 @@ pri build-web examples/shoe-store/sole-district.pri --out dist
 - `description "Summary"` — sets the page's search-result description (optional; first text block remains the fallback).
 - `canonical "https://example.com/route"` — sets an absolute canonical URL (optional).
 - `header "Brand"`, `nav ["Accessible label"]`, `footer` — site chrome. Components can contain these blocks, sections, containers, grids, cards, text, headings, images and links.
-- `slot "content"` declares a named insertion point inside a component. A matching `fill "content"` block supplies normal PRIMORA website content at the call site. Unfilled slots expand to empty content. Slot names must be unique per component, and fills must match declared slots.\n- Component values interpolate declared properties using `{{property_name}}`. Invocation values remain quoted strings; typed values are validated before expansion. Numbers must use finite decimal notation, booleans must be `true` or `false`, and routes must start with exactly one slash.
+- `slot "content"` declares a named insertion point inside a component. A matching `fill "content"` block supplies normal PRIMORA website content at the call site. Unfilled slots expand to empty content. Slot names must be unique per component, and fills must match declared slots.
+- Component values interpolate declared properties using `{{property_name}}`. Invocation values remain quoted strings; typed values are validated before expansion. Numbers must use finite decimal notation, booleans must be `true` or `false`, and routes must start with exactly one slash.
 - `section "Label"`, `container [narrow|standard|wide|full]`, `grid [min 16rem]`, `card "Title"` — layout and grouping.
 - `heading 1..6 "Text"`, `text "Text"`, `link "Label" to "/route"`, `button "Label" to "/route" [primary|secondary|text]`.
 - `image asset_id alt "Description"` — references a logical image asset ID.
