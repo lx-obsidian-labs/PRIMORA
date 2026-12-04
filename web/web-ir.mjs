@@ -88,7 +88,7 @@ export function validateWebIR(document) {
       if (!/^[a-z][a-zA-Z0-9]*$/.test(key)) fail("$.site.theme." + group + "." + key, "invalid token name");
       text(value, "$.site.theme." + group + "." + key, 1, 200);
       if (group === "colors" && !/^(?:#[0-9A-Fa-f]{3,8}|[A-Za-z]{1,30})$/.test(value)) fail("$.site.theme." + group + "." + key, "use a hex colour or CSS colour name");
-      if (group === "fonts" && !/^[A-Za-z0-9 ,_'"-]{1,200}$/.test(value)) fail("$.site.theme." + group + "." + key, "font stack contains unsupported characters");
+      if (group === "fonts" && !/^[A-Za-z0-9 ,_-]{1,200}$/.test(value)) fail("$.site.theme." + group + "." + key, "font stack contains unsupported characters");
       if (["spacing", "radius"].includes(group) && !/^[0-9]+(?:\.[0-9]+)?(?:px|rem|em|%)$/.test(value)) fail("$.site.theme." + group + "." + key, "use a numeric CSS length with px, rem, em or %");
       if (/[;{}<>]/.test(value)) fail("$.site.theme." + group + "." + key, "unsafe token characters");
     }
