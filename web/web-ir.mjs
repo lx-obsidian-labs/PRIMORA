@@ -10,6 +10,8 @@ const FIELDS = {
   Image: ["kind", "asset", "alt", "decorative", "width", "height"],
   Card: ["kind", "title", "children"], Header: ["kind", "brand", "children"],
   Navigation: ["kind", "label", "children"], Footer: ["kind", "children"],
+  Quote: ["kind", "text"], List: ["kind", "items"], Divider: ["kind"], Badge: ["kind", "label"],
+  Quote: ["kind", "text", "citation"], List: ["kind", "ordered", "items"], Divider: ["kind"], Badge: ["kind", "label", "variant"],
 };
 const REQUIRED = {
   Section: ["kind", "children"], Container: ["kind", "children"],
@@ -65,6 +67,15 @@ function validateBlock(block, path, depth, state) {
   else if (kind === "Stack" && !["vertical", "horizontal"].includes(block.direction)) fail(path + ".direction", "must be vertical or horizontal");
   if (["Stack", "Grid"].includes(kind) && "gap" in block && !/^[0-9]+(?:\.[0-9]+)?(?:px|rem|em)$/.test(block.gap)) fail(path + ".gap", "use a numeric CSS length with px, rem or em");
   else if (kind === "Container" && !["narrow", "standard", "wide", "full"].includes(block.width ?? "standard")) fail(path + ".width", "unsupported container width");
+  if (kind === "Quote") { text(block.text, path + ".text", 1, 5000); if ("citation" in block) text(block.citation, path + ".citation", 0, 300); }
+  else if (kind === "List") {
+    if ("ordered" in block && typeof block.ordered !== "boolean") fail(path + ".ordered", "must be a boolean");
+    if (!Array.isArray(block.items) || block.items.length < 1 || block.items.length > 100) fail(path + ".items", "expected 1..100 list items");
+    block.items.forEach((item, i) => text(item, path + ".items[" + i + "]", 1, 1000));
+  } else if (kind === "Badge") {
+    text(block.label, path + ".label", 1, 80);
+    if (!["neutral", "success", "warning", "info"].includes(block.variant ?? "neutral")) fail(path + ".variant", "unsupported badge variant");
+  }
   if (["Section", "Navigation"].includes(kind) && "label" in block) text(block.label, path + ".label", 1, 100);
   if (kind === "Header") text(block.brand, path + ".brand", 1, 120);
   if (kind === "Card") text(block.title, path + ".title", 1, 200);
