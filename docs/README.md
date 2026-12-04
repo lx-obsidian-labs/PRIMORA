@@ -16,9 +16,11 @@ PRIMORA is a beginner-first programming language and a related mathematical/comp
 8. [Runtime and compiler architecture](RUNTIME_AND_COMPILER_ARCHITECTURE.md)
 9. [Visual editor contract](VISUAL_EDITOR_CONTRACT.md)
 10. [Platform architecture](PLATFORM_ARCHITECTURE.md)
-11. [Security model](../security/SECURITY_MODEL.md)
-12. [Research integrity](../research/RESEARCH_INTEGRITY_PROTOCOL.md)
-13. [Contribution guide and roadmap](CONTRIBUTING_AND_ROADMAP.md)
+11. [Web Studio architecture](WEB_STUDIO_ARCHITECTURE.md)
+12. [Web Document IR v1](../language/WEB_DOCUMENT_IR_V1.md)
+13. [Security model](../security/SECURITY_MODEL.md)
+14. [Research integrity](../research/RESEARCH_INTEGRITY_PROTOCOL.md)
+15. [Contribution guide and roadmap](CONTRIBUTING_AND_ROADMAP.md)
 
 ## Authority and status
 
