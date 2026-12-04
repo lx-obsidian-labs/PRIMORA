@@ -82,6 +82,7 @@ export function parseWebSource(source) {
         if(i>=lines.length || lines[i].text.toLowerCase()!=="end") throw new WebSourceError(`Line ${line}: this '${word}' block needs 'end'.`);
         i++;
       }
+      if(["Site","Theme","Page","Section","Container","Grid","Card","Header","Navigation","Footer"].includes(n.kind)) n.line=line;
       out.push(n);
     }
     return out;
