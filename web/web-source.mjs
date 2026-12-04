@@ -48,7 +48,7 @@ export function parseWebSource(source) {
         m=match(text,"^container(?:\\s+(narrow|standard|wide|full))?$"); if(!m) throw new WebSourceError(`Line ${line}: invalid container width.`);
         n={kind:"Container",width:(m[1]||"standard").toLowerCase(),children:parseBlock("container",depth+1)};
       } else if(word==="grid" && ["page","section","container","component"].includes(context)) {
-        m=match(text,"^grid(?:\\s+min\\s+([0-9]+(?:\\.[0-9]+)?(?:px|rem)))?$"); if(!m) throw new WebSourceError(`Line ${line}: write grid or grid min 16rem.`);
+        m=match(text,"^grid(?:\\s+min\\s+([0-9]+(?:\.[0-9]+)?(?:px|rem)))?$"); if(!m) throw new WebSourceError(`Line ${line}: write grid or grid min 16rem.`);
         n={kind:"Grid",minItemWidth:m[1]||"16rem",gap:"1.25rem",children:parseBlock("grid",depth+1)};
       } else if(word==="card" && ["grid","section","container","component"].includes(context)) {
         m=match(text,`^card\\s+(${quoted})$`); if(!m) throw new WebSourceError(`Line ${line}: write card "Product name".`);
@@ -114,7 +114,7 @@ export function parseWebSource(source) {
     const definition=componentMap.get(use.name); if(!definition) throw new WebSourceError(`Line ${use.line}: unknown component ${use.name}.`);
     const signature=new Map(definition.parameters.map(p=>[p.name,p.type])), expected=new Set(signature.keys()), supplied=new Set(Object.keys(use.props));
     if(expected.size!==supplied.size || [...expected].some(x=>!supplied.has(x))) {const missing=[...expected].filter(x=>!supplied.has(x)),extra=[...supplied].filter(x=>!expected.has(x));throw new WebSourceError("Line "+use.line+": component "+use.name+" properties mismatch; missing="+missing+", unknown="+extra+".");}
-    for(const [key,value] of Object.entries(use.props)){const type=signature.get(key),valid=type==="text"||(type==="number"&&/^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/.test(value))||(type==="boolean"&&["true","false"].includes(value))||(type==="route"&&value.startsWith("/")&&!value.startsWith("//"));if(!valid)throw new WebSourceError("Line "+use.line+": property "+key+" must be a valid "+type+" value.");if(value.length>1000)throw new WebSourceError("Line "+use.line+": component properties are limited to 1000 characters.");}
+    for(const [key,value] of Object.entries(use.props)){const type=signature.get(key),valid=type==="text"||(type==="number"&&/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value))||(type==="boolean"&&["true","false"].includes(value))||(type==="route"&&value.startsWith("/")&&!value.startsWith("//"));if(!valid)throw new WebSourceError("Line "+use.line+": property "+key+" must be a valid "+type+" value.");if(value.length>1000)throw new WebSourceError("Line "+use.line+": component properties are limited to 1000 characters.");}
   }
   if(themes.length>1) throw new WebSourceError("A site may define only one theme block.");
   if(pages.length<1 || pages.length>100) throw new WebSourceError("A site must define between 1 and 100 pages.");
