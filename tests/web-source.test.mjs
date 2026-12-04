@@ -73,7 +73,7 @@ test("component properties must match the declared signature", () => {
   assert.throws(()=>parseWebSource(source),/properties mismatch/);
 });
 test("unknown components and unresolved placeholders are rejected", () => {
-  assert.throws(()=>parseWebSource('site "X"\\n page "Home" at "/"\\n use "Missing"\\n end\\nend'),/unknown component/);
+  assert.throws(()=>parseWebSource('site "X"\n page "Home" at "/"\n use "Missing"\n end\nend'),/unknown component/);
   const source = `site "X"
     component "Greeting" (name)
         heading 1 "Hello {{missing}}"
