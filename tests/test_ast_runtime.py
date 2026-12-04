@@ -7,6 +7,7 @@ from language.parser import parse, ParseError
 from language.ast_runtime import execute, PrimoraRuntimeError
 
 CASES = json.loads((Path(__file__).parent / "conformance" / "cases.json").read_text(encoding="utf-8"))
+NUMERIC_CASES = json.loads((Path(__file__).parent / "conformance" / "numeric_cases.json").read_text(encoding="utf-8"))
 
 
 class AstRuntimeTests(unittest.TestCase):
@@ -21,6 +22,15 @@ class AstRuntimeTests(unittest.TestCase):
                     self.assertEqual(result.output, case.get("output", []), case["name"])
                     for name, value in case.get("variables", {}).items():
                         self.assertEqual(result.variables[name], value, case["name"])
+
+    def test_portable_numeric_corpus(self):
+        for case in NUMERIC_CASES:
+            with self.subTest(case=case["name"]):
+                if case.get("error"):
+                    with self.assertRaises(PrimoraRuntimeError):
+                        execute(parse(case["source"]))
+                else:
+                    self.assertEqual(execute(parse(case["source"])).output, case["output"])
 
     def test_eager_boolean_semantics(self):
         ast = parse('set seen to 0\nif false and (1 / 0 == 0)\n show "no"\nend')
