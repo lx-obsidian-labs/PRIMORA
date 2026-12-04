@@ -1,167 +1,43 @@
-# PRIMORA beginner-first language specification
+PRIMORA beginner-first language specification
 
-**Status:** Draft 0.1 — syntax proposal, not a frozen language standard  
-**Project:** LX Obsidian Labs / PRIMORA
+Status: Draft 0.2. Native source extension selected: .pri. Syntax remains provisional.
 
-## 1. Design goal
+1. Design goal
+PRIMORA lets a first-time programmer express useful instructions in clear, carefully written steps. It remains a strict language with predictable grammar, not free-form English.
 
-PRIMORA should let a person who has never programmed express useful instructions quickly. A program should read like a short, carefully written set of instructions.
+2. Source files
+- Native extension: .pri
+- Encoding: UTF-8
+- Line endings: LF or CRLF
+- Comments: a line whose first non-whitespace character is #
+- No mandatory imports, semicolons, classes or type declarations for beginner programs.
 
-The goal is not to imitate conversational English without rules. The goal is a small, consistent language with predictable meanings and helpful error messages.
+3. First syntax
 
-## 2. Non-negotiable design principles
-
-1. **Small vocabulary:** begin with a handful of everyday verbs.
-2. **One obvious way:** avoid multiple spellings for the same operation in the first release.
-3. **Readable structure:** indentation is encouraged; explicit block endings keep parsing simple.
-4. **Progressive learning:** a beginner can use display, input, values, decisions and repetition before learning advanced concepts.
-5. **Useful errors:** errors should explain what is wrong and show a correction.
-6. **Safe defaults:** no hidden network access, file deletion, shell execution or background activity.
-7. **No ceremony:** no mandatory imports, classes, semicolons, type declarations or project boilerplate for the first lesson.
-8. **Deterministic core:** the same program and inputs should produce the same result.
-9. **Accessibility:** syntax highlighting, readable diagnostics and keyboard-friendly tooling are part of the language experience.
-10. **Evidence-led design:** syntax decisions must be tested with actual novice users.
-
-## 3. First syntax proposal
-
-### Display
-
-```primora
 show "Hello, world!"
-```
-
-### Ask for input
-
-```primora
 ask "What is your name?" and save as name
 show "Hello, " + name
-```
-
-### Store a value
-
-```primora
 set score to 10
-show score
-```
-
-### Make a decision
-
-```primora
-set age to 20
-
-if age is at least 18
-    show "You are an adult."
+if score is at least 10
+    show "Ready."
 else
-    show "You are under 18."
+    show "Keep practising."
 end
-```
-
-### Repeat
-
-```primora
 repeat 3 times
-    show "I am learning."
-end
-```
-
-### Reusable action
-
-```primora
-make greet
-    show "Welcome to PRIMORA!"
+    show "I am learning PRIMORA."
 end
 
-greet
-```
+4. Core vocabulary
+show displays a value; ask requests text input and stores it; set assigns a value; if begins a condition; else selects the alternative; end closes a block; repeat repeats a block a fixed number of times. make is reserved as a future design idea and is not implemented.
 
-The reusable-action example is illustrative. Function parameters, return values, scope and recursion are deliberately not specified in Draft 0.1.
+5. Values and expressions
+The first subset supports text, whole numbers, decimal numbers, true/false, named values, arithmetic, comparisons, Boolean operators and parentheses. Input is text. Text concatenation uses + only for two strings; numeric addition uses + only for two numbers. Comparisons require compatible values.
 
-## 4. Initial core vocabulary
+6. Blocks
+Blocks close with end. Indentation is recommended but boundaries are keyword-based. An if may have one else. Blocks may be nested.
 
-| Word | Meaning |
-|---|---|
-| `show` | Display a value |
-| `ask` | Request input and optionally store it |
-| `set` | Assign a value to a name |
-| `if` | Start a conditional block |
-| `else` | Select the alternative branch |
-| `end` | Close a block |
-| `repeat` | Repeat a block a fixed number of times |
-| `make` | Define a reusable action (provisional) |
+7. Runtime boundaries
+The browser playground is local-only and exposes no explicit filesystem, network, shell or server API to programs. This is not a security sandbox. Production execution requires process isolation, resource accounting, conformance tests and independent security review.
 
-## 5. Values and expressions
-
-Draft 0.1 should begin with:
-- text strings in double quotes;
-- whole numbers;
-- decimal numbers;
-- true and false;
-- named values;
-- basic arithmetic;
-- comparisons;
-- parentheses.
-
-The exact conversion rules for input, number/string addition, truthiness and operator precedence must be specified before implementation. Prefer explicit conversion over surprising automatic conversion.
-
-## 6. Decisions and comparisons
-
-The first release should support:
-- `is` / equality;
-- `is not`;
-- `is greater than`;
-- `is at least`;
-- `is less than`;
-- `is at most`.
-
-Symbolic aliases such as `==`, `>=` and `<` may be considered later. Do not add synonyms until usability testing shows they help rather than confuse.
-
-## 7. Deliberately excluded from the first beginner release
-
-- classes and inheritance;
-- pointers and manual memory management;
-- macros and metaprogramming;
-- concurrency and asynchronous execution;
-- implicit network access;
-- package management;
-- advanced type systems;
-- prime-specific syntax that has not earned its place through research.
-
-These capabilities may be added later without making the first lesson harder.
-
-## 8. Error-message standard
-
-Errors should identify:
-1. the line and position;
-2. what the interpreter expected;
-3. what it found;
-4. a minimal corrected example.
-
-Example:
-
-```text
-Line 3: I expected a value after 'show'.
-You wrote: show
-Try:       show "Hello"
-```
-
-## 9. First learning milestone
-
-A new learner should be able to write a program that:
-1. displays a greeting;
-2. asks for a name;
-3. stores the answer;
-4. makes one decision;
-5. repeats a message.
-
-We will measure time-to-first-success, completion rate, syntax errors, help requests and the learner's ability to explain the program.
-
-## 10. Open decisions
-
-- Should block endings use `end`, or should indentation alone close blocks?
-- Should input always be text, with explicit number conversion?
-- Should variables be created by `set` only?
-- Should `make` define a function, a command, or both?
-- Which natural-language comparison phrases are clearest for learners?
-- What should the first non-English/localisation strategy be?
-
-No decision above is final until tested.
+8. Open decisions
+Function definitions and scope; collections; diagnostics and source spans; modules and packages; type system; visual node representation and round-trip editing; and whether mathematical research demonstrates useful engineering value. No prime-specific syntax or advantage is assumed.
