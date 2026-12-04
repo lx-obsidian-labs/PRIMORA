@@ -168,5 +168,18 @@ end"""
 end"""
         with self.assertRaisesRegex(WebSourceError, "missing component property"):
             website_ast_to_ir(parse_web_source(source))
+    def test_component_expansion_rejects_dangling_internal_links(self):
+        source = """site "Component Shop"
+    component "BadFooter" (target)
+        footer
+            link "Broken" to "{{target}}"
+        end
+    end
+    page "Home" at "/"
+        use "BadFooter" target "/missing"
+    end
+end"""
+        with self.assertRaisesRegex(WebSourceError, "component-expanded link target"):
+            website_ast_to_ir(parse_web_source(source))
 if __name__ == "__main__":
     unittest.main()
