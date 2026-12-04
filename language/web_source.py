@@ -246,6 +246,7 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
     pages = [n for n in site_node["children"] if n["kind"] == "Page"]
     tokens = themes[0]["tokens"] if themes else _PRESETS["minimal"]
     components = {n["name"]: n for n in site_node["children"] if n["kind"] == "ComponentDefinition"}
+    routes = {n["route"] for n in pages}
     def expand(nodes: list[dict[str, Any]], depth: int = 0) -> list[dict[str, Any]]:
         if depth > 16: raise WebSourceError("Component expansion exceeds 16 levels.")
         output = []
@@ -269,6 +270,9 @@ def website_ast_to_ir(ast: dict[str, Any]) -> dict[str, Any]:
             if any(not isinstance(v, str) or len(v) > 1000 for v in props.values()): raise WebSourceError(f"Line {node['line']}: component properties must be text of at most 1000 characters.")
             templates = [substitute(child) for child in definition["children"]]
             output.extend(expand(templates, depth + 1))
+        for item in output:
+            if item["kind"] in {"Link", "Button"} and item["to"].startswith("/") and item["to"] not in routes:
+                raise WebSourceError(f"Line {item.get('line', 1)}: component-expanded link target {item['to']!r} does not match a page route.")
         return output
     def clean(node: dict[str, Any]) -> dict[str, Any]:
         kind = node["kind"]
