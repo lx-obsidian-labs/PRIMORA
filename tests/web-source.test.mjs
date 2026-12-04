@@ -136,3 +136,24 @@ test("slot declarations outside components are rejected", () => {
   const source = "site \"Slots\"\npage \"Home\" at \"/\"\nslot \"body\"\nend\nend";
   assert.throws(()=>parseWebSource(source),/only be declared inside components/);
 });
+
+test("nested component composition passes parent properties into child components",()=>{
+  const source = [
+    'site "Nested"',
+    'component "Badge" (label: text)',
+    '  text "{{label}}"' ,
+    'end',
+    'component "ProductCard" (name: text)',
+    '  card "{{name}}"' ,
+    '    use "Badge" label "{{name}}"' ,
+    '  end',
+    'end',
+    'page "Home" at "/"',
+    '  use "ProductCard" name "Trail Runner"' ,
+    'end',
+    'end',
+    'end'
+  ].join("\n");
+  const block=websiteAstToIR(parseWebSource(source)).site.pages[0].blocks[0];
+  assert.equal(block.children[0].text,"Trail Runner");
+});
