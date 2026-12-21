@@ -46,17 +46,17 @@ class PrimoraInterpreterTests(unittest.TestCase):
             run(" " * 50_001)
 
     def test_block_nesting_limit(self):
-        source = "\\n".join(["if true"] * 66 + ['show "x"'] + ["end"] * 66)
+        source = "\n".join(["if true"] * 66 + ['show "x"'] + ["end"] * 66)
         with self.assertRaisesRegex(PrimoraError, "nested too deeply"):
             run(source)
 
     def test_execution_step_limit(self):
-        source = 'repeat 10000 times\\n repeat 10000 times\\n  show "x"\\n end\\nend'
+        source = 'repeat 10000 times\n repeat 10000 times\n  show "x"\n end\nend'
         with self.assertRaisesRegex(PrimoraError, "execution limit"):
             run(source)
 
     def test_output_size_limit(self):
-        source = 'repeat 10000 times\\n show "0123456789abcdef"\\nend'
+        source = 'repeat 10000 times\n show "0123456789abcdef"\nend'
         with self.assertRaisesRegex(PrimoraError, "output exceeded"):
             run(source)
 
