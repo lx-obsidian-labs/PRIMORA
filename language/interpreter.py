@@ -204,7 +204,7 @@ def run(source: str, inputs: list[str] | None = None) -> Runtime:
                 match = re.fullmatch(r"repeat\s+(.+)\s+times", line)
                 if not match:
                     raise PrimoraError(f"Line {line_no}: write this as 'repeat number times'.")
-                body = parse_block({"end"})
+                body = parse_block({"end"}, depth + 1)
                 if index >= len(lines) or lines[index][1].split()[0].lower() != "end":
                     raise PrimoraError(f"Line {line_no}: this 'repeat' block needs 'end'.")
                 index += 1
