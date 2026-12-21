@@ -1,5 +1,7 @@
 # PRIMORA
 
+**Documentation:** [Documentation index](docs/DOCS_INDEX.md)
+
 PRIMORA is an LX Obsidian Labs research initiative exploring whether prime-number relationships can provide a rigorous framework for representing information, organising computational operations, coordinating execution and generating spatial structures.
 
 PRIMORA is also being developed as a beginner-first programming language. Its native source extension is .pri. The language is intended to be formally specified, portable across runtimes and accessible through both text and visual authoring.
