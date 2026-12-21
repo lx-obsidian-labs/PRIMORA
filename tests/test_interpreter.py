@@ -41,5 +41,28 @@ class PrimoraInterpreterTests(unittest.TestCase):
         with self.assertRaisesRegex(PrimoraError, "whole number"):
             run('repeat -1 times\n show "x"\nend')
 
+    def test_source_size_limit(self):
+        with self.assertRaisesRegex(PrimoraError, "50,000 character"):
+            run(" " * 50_001)
+
+    def test_block_nesting_limit(self):
+        source = "\n".join(["if true"] * 66 + ['show "x"'] + ["end"] * 66)
+        with self.assertRaisesRegex(PrimoraError, "nested too deeply"):
+            run(source)
+
+    def test_execution_step_limit(self):
+        source = 'repeat 10000 times\n repeat 10000 times\n  show "x"\n end\nend'
+        with self.assertRaisesRegex(PrimoraError, "execution limit"):
+            run(source)
+
+    def test_output_size_limit(self):
+        source = 'repeat 10000 times\n show "0123456789abcdef"\nend'
+        with self.assertRaisesRegex(PrimoraError, "output exceeded"):
+            run(source)
+
+    def test_input_size_limit(self):
+        with self.assertRaisesRegex(PrimoraError, "Input exceeded"):
+            run('ask "Name?" and save as name', ["x" * 10_001])
+
 if __name__ == "__main__":
     unittest.main()
