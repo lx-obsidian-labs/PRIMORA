@@ -10,6 +10,14 @@ from dataclasses import dataclass
 from typing import Callable
 
 
+MAX_SOURCE_CHARS = 50_000
+MAX_SOURCE_LINES = 5_000
+MAX_BLOCK_DEPTH = 64
+MAX_EXECUTION_STEPS = 50_000
+MAX_OUTPUT_CHARS = 100_000
+MAX_INPUT_CHARS = 10_000
+
+
 class PrimoraError(Exception):
     """A readable error produced by a PRIMORA program."""
 
@@ -32,6 +40,8 @@ _TOKEN = re.compile(
 
 
 def _tokens(source: str) -> list[tuple[str, object]]:
+    if len(source) > 10_000:
+        raise PrimoraError("Expression too long (10,000 character limit).")
     result: list[tuple[str, object]] = []
     pos = 0
     while pos < len(source):
@@ -49,6 +59,8 @@ def _tokens(source: str) -> list[tuple[str, object]]:
             except (ValueError, json.JSONDecodeError) as exc:
                 raise PrimoraError("I couldn't read that text string.") from exc
         elif kind == "NUMBER":
+            if len(value) > 128:
+                raise PrimoraError("Number literal too long (128 digit limit).")
             result.append(("VALUE", float(value) if "." in value else int(value)))
         elif kind == "PHRASE":
             phrase = " ".join(value.lower().split())
@@ -63,6 +75,8 @@ def _tokens(source: str) -> list[tuple[str, object]]:
                 result.append(("NAME", value))
         elif kind == "OP":
             result.append(("OP", value))
+        if len(result) > 10_000:
+            raise PrimoraError("Expression contains too many tokens (10,000 limit).")
     result.append(("END", None))
     return result
 
@@ -152,14 +166,22 @@ def _expr(source: str, variables: dict[str, object]) -> object:
 
 
 def run(source: str, inputs: list[str] | None = None) -> Runtime:
+    if not isinstance(source, str):
+        raise PrimoraError("PRIMORA source must be text.")
+    if len(source) > MAX_SOURCE_CHARS:
+        raise PrimoraError("Program too long (50,000 character limit).")
     lines = [(i, s.strip()) for i, s in enumerate(source.splitlines(), 1)
              if s.strip() and not s.strip().startswith("#")]
+    if len(lines) > MAX_SOURCE_LINES:
+        raise PrimoraError("Program has too many lines (5,000 limit).")
     input_iter = iter(inputs or [])
     runtime = Runtime([], {}, lambda prompt: next(input_iter))
     index = 0
 
-    def parse_block(stop: set[str] | None = None):
+    def parse_block(stop: set[str] | None = None, depth: int = 0):
         nonlocal index
+        if depth > MAX_BLOCK_DEPTH:
+            raise PrimoraError("Blocks are nested too deeply (64 limit).")
         stop = stop or set()
         nodes = []
         while index < len(lines):
@@ -169,11 +191,11 @@ def run(source: str, inputs: list[str] | None = None) -> Runtime:
                 break
             index += 1
             if line.startswith("if "):
-                yes = parse_block({"else", "end"})
+                yes = parse_block({"else", "end"}, depth + 1)
                 no = []
                 if index < len(lines) and lines[index][1].split()[0].lower() == "else":
                     index += 1
-                    no = parse_block({"end"})
+                    no = parse_block({"end"}, depth + 1)
                 if index >= len(lines) or lines[index][1].split()[0].lower() != "end":
                     raise PrimoraError(f"Line {line_no}: this 'if' block needs 'end'.")
                 index += 1
@@ -195,8 +217,15 @@ def run(source: str, inputs: list[str] | None = None) -> Runtime:
 
     tree = parse_block()
 
+    execution_steps = 0
+    output_chars = 0
+
     def execute(nodes):
+        nonlocal execution_steps, output_chars
         for node in nodes:
+            execution_steps += 1
+            if execution_steps > MAX_EXECUTION_STEPS:
+                raise PrimoraError("Program exceeded the execution limit (50,000 steps).")
             kind, line_no, *args = node
             if kind == "if":
                 condition, yes, no = args
@@ -212,7 +241,11 @@ def run(source: str, inputs: list[str] | None = None) -> Runtime:
                 continue
             (line,) = args
             if line.startswith("show "):
-                runtime.output.append(str(_expr(line[5:], runtime.variables)))
+                rendered = str(_expr(line[5:], runtime.variables))
+                output_chars += len(rendered)
+                if output_chars > MAX_OUTPUT_CHARS:
+                    raise PrimoraError("Program output exceeded the limit (100,000 characters).")
+                runtime.output.append(rendered)
             elif line.startswith("set "):
                 match = re.fullmatch(r"set\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+(.+)", line)
                 if not match:
@@ -224,7 +257,10 @@ def run(source: str, inputs: list[str] | None = None) -> Runtime:
                     raise PrimoraError(f"Line {line_no}: write this as ask " + '"question" and save as name.')
                 prompt = json.loads(match.group(1))
                 try:
-                    runtime.variables[match.group(2)] = runtime.input_fn(prompt)
+                    answer = runtime.input_fn(prompt)
+                    if not isinstance(answer, str) or len(answer) > MAX_INPUT_CHARS:
+                        raise PrimoraError("Input exceeded the limit (10,000 characters).")
+                    runtime.variables[match.group(2)] = answer
                 except StopIteration as exc:
                     raise PrimoraError(f"Line {line_no}: no input was provided.") from exc
             else:
