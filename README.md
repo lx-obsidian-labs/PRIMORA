@@ -82,3 +82,7 @@ The CI workflow tests the package installation, Python suite, JavaScript syntax,
 ## Safety notice
 
 The browser playground and Python runtime are learning prototypes, not hostile-code sandboxes. Do not run untrusted programs or place secrets in source code. Language-level parsing restrictions and finite test results are not substitutes for process isolation, capability enforcement and independent security review.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
